@@ -33,7 +33,7 @@ struct Coord
 class Renderer
 {
   static const uint16_t pixelCount = 45;
-  static const uint8_t pixelPin = 2;
+  static const uint8_t pixelPin = 4; // strip data on header pin 17 (GPIO4) per MIGRATION.md §2.1
   uint8_t saveLightValue = 7;
   float savePercent = 0.5;
   NeoPixelBus<NeoGrbFeature, Neo800KbpsMethod> strip;
