@@ -1,7 +1,7 @@
 // #include "Animations.h"
 #include "animations1d.h"
 #include "my_colors.h"
-#include "interface.h"
+#include "config.h"
 
 uint8_t fps = 30;
 Renderer renderer(45, 1);
@@ -9,17 +9,13 @@ Renderer renderer(45, 1);
 void setup()
 {
   Serial.begin(115200);
-  while (!Serial)
-    ; // wait for serial attach
+  // Bounded wait: the old `while (!Serial);` would block forever on the
+  // ESP32-S3's native USB until a terminal attaches.
+  uint32_t serialWaitStart = millis();
+  while (!Serial && millis() - serialWaitStart < 2000)
+    ;
 
-  WiFi.softAPConfig(local_ip, gateway, subnet);
-  WiFi.softAP(ssid);
-  delay(100);
-
-  server.on("/", handle_OnConnect);
-  server.on("/action_page", handle_next);
-  server.onNotFound(handle_NotFound);
-  server.begin();
+  Serial.println("[s3_lcd] booted - config ported from web form (Phase 2)");
 
   renderer.init();
 
@@ -28,7 +24,6 @@ void setup()
 
 void loop()
 {
-  server.handleClient();
   renderer.clearDegradation = fade();
   renderer.clear();
 
