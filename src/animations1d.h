@@ -4,23 +4,23 @@
 
 #pragma once
 
-uint8 waist_offset = 0;
-uint8 waist_length = 17;
+uint8_t waist_offset = 0;
+uint8_t waist_length = 17;
 
-uint8 buttons_offset = 27;
-uint8 buttons_length = 8;
+uint8_t buttons_offset = 27;
+uint8_t buttons_length = 8;
 
-uint8 l_arm_offset = 17;
-uint8 l_arm_length = 10;
+uint8_t l_arm_offset = 17;
+uint8_t l_arm_length = 10;
 
-uint8 l_leg_offset = 0;
-uint8 l_leg_length = 0;
+uint8_t l_leg_offset = 0;
+uint8_t l_leg_length = 0;
 
-uint8 r_leg_offset = 0;
-uint8 r_leg_length = 0;
+uint8_t r_leg_offset = 0;
+uint8_t r_leg_length = 0;
 
-uint8 r_arm_offset = 35;
-uint8 r_arm_length = 10;
+uint8_t r_arm_offset = 35;
+uint8_t r_arm_length = 10;
 
 /**
  * 
