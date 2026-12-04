@@ -80,8 +80,30 @@ Avoid GPIO 0/3 (strapping) and 45/46 (used by LCD anyway).
   **common GND between strip supply and board** (same as the NodeMCU `Vin` setup).
   *Optional:* tap the strip supply for the board too (needs ~5 V/4 A total) — not required.
 * Strip signal: 3.3 V data into 5 V strip. Works over short runs; reliable option =
-  74AHCT125 level shifter. Add ~330 Ω series resistor at strip data input and a
+  74AHCT125 level shifter. Add ~330 Ω series resistor at strip data input (damps line
+  reflections and caps clamp current through pixel #1's protection diode during
+  hot-plug / power-sequence events — the classic first-pixel killer in costumes) and a
   1000 µF cap across the strip supply.
+* **Performance tether (board handed to a helper, strip hidden in costume):**
+  Scheme-A topology — powerbank in the wearer's pocket, split to strip (short, inside)
+  and long tether (5 V + GND + DATA) to the board in the helper's hand. Prefer A over
+  two ports here: the board draws < 100 mA (auto-off zone on a dedicated port) and
+  port renegotiation would reboot the board mid-show. DATA is the fragile signal on
+  long runs: ≤ 1 m usually fine; 1–3 m → **74AHCT125 level shifter at the strip end**
+  (mandatory in this setup, powered from strip 5 V, re-drives to clean 5 V);
+  > 3 m or unreliable → RS485 differential pair. Use 24 AWG+, twisted DATA+GND pair
+  (cat5 trick: one pair for 5 V+GND, one for DATA+GND), JST connector + strain relief
+  at the board end. Tether disconnect = strip freezes on last frame (latched), stays lit.
+* **Powerbank option (test phase / costume):** preferred = ONE port (highest 5 V-amp
+  rating, not wattage) feeding board + strip in parallel — common ground by
+  construction, no port-renegotiation glitches, auto-off satisfied. Two ports also
+  works (bank grounds are internally common): connect the strip port first, keep
+  data + GND in the control cable, and rely on total draw keeping the bank awake.
+  45 px test strip peaks ~2.7 A (strobo full white) + board ≈ 0.3 A → use a
+  5 V/3 A-class port. Board has 5.1 kΩ CC pulldowns (verified on schematic) → any
+  USB-C port works without PD negotiation. For the 200 px duck on a powerbank:
+  full white (12 A) is impossible — keep the brightness cap ~20–25 %
+  (~1.2–1.5 A typical, ~3 A peaks).
 
 ---
 
@@ -124,6 +146,24 @@ lib_deps =
 ```
 
 *Flash method:* if upload fails, hold **BOOT**, tap **RESET**, release BOOT → download mode.
+
+**Flashing workflow lessons (2026-12-04, verified the hard way):**
+* Board is powered via header VBUS pin from the powerbank rail (Scheme A on a
+  breadboard: strip start + strip end + 1000 µF all on one rail). **Never plug the
+  laptop USB-C in while the powerbank feeds VBUS** — two sources on one net, no
+  series diode → the laptop port backfeed-cycles the device (re-enumeration every
+  few seconds; on battery even more aggressively). All of the day's esptool sync
+  failures ("No serial data received") trace to this.
+* Correct workflow: **flash = pull the VBUS jumper, board on laptop USB only (the
+  strip stays powerbank-fed and latched dark); draw test = restore the VBUS jumper,
+  laptop unplugged.**
+* Board and LTE modem swap `ttyACM*` nodes by enumeration order (a laptop restart
+  re-rolls the dice — board can land on ttyACM0 or ttyACM1). Verify the node via
+  `udevadm info -q property -n /dev/ttyACM* | grep ID_VENDOR_ID` (Espressif = 303a)
+  before flashing.
+* Permanent udev rule fixes perms across re-enumerations and shields from
+  ModemManager: `SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", MODE="0666",
+  ENV{ID_MM_DEVICE_IGNORE}="1"` in `/etc/udev/rules.d/99-espressif.rules`.
 
 **Platform selection lesson (verified by build):**
 * Latest `espressif32` platforms (7.x–9.0.0) carry arduino-esp32 core 4.x = IDF 6, which
@@ -172,7 +212,10 @@ boot + serial output confirmed over USB CDC, animation loop running without pani
 * Strip 5 V + GND → its own supply; add cap + series resistor (§2.2).
 * **Costume specs (final):** 200 px WS2812, density 1 LED / 10 cm, on the HULG big white
   goose onesie (Amazon B0DPDFTD7M) — wings (sleeves), body front/back, possibly hood.
-  Surfaces are **2D patches** (rows of strip across the surface), not 1D icing-style
+  Bench strip topology: **two 100 px segments joined by a connector** (no solder joints)
+  — break suspect at px ~100 if the downstream strip ever stays dark; connector adds
+  contact resistance → inject 5 V+GND at both strip ends. Surfaces are **2D patches**
+  (rows of strip across the surface), not 1D icing-style
   paths like the gingerbread. Exact placement **not yet defined** — costume comes first.
 * **Layout map abstraction:** one table mapping pixel index → (x, y) on a virtual canvas
   (+ optional region tags like `wingL`, `body`), authored after the costume is built.
@@ -185,6 +228,13 @@ boot + serial output confirmed over USB CDC, animation loop running without pani
   **⚠️ Voltage drop dominates at this length: inject 5 V at both wing roots
   (and mid-path if tips look dim), plus common GND to the board.**
 * Strip data → chosen header GPIO.
+* **Full-draw test result (bench, 2026-12-04):** full white on 200 px from a single
+  feed point → no flicker, no brownout (the sag self-limits the load — the port
+  holds), **but** the voltage drop kills channels along the strip: blue dies by
+  ~px 50 (white → yellow-green), green starves toward the end (yellow → orange,
+  rail ≈ 3.3 V). Single-point feed fails on *color*, not just brightness →
+  both-ends injection is mandatory for white/near-white content; the color gradient
+  doubles as a voltage map (white ≈ 5 V, yellow ≈ 3.5 V, orange ≈ 3.3 V).
 * Board 5 V → header VBUS pin; board GND ↔ strip supply GND.
 * Smoke test: flash `runner` animation, confirm colors/order (GRB feature is already correct).
 
@@ -269,7 +319,13 @@ layout-agnostic in the meantime.
 - [x] Upload over native USB works (no BOOT button needed, ~5 s flash)
 - [x] `pio run` compiles clean for `[env:s3_lcd]` (Phase 1 + 2)
 - [x] USB serial output visible (CDC on boot working)
-- [ ] Strip wired to GPIO4 (pin 17); strip shows animations with correct colors
+- [x] Strip wired to GPIO4 (pin 17); 45 px PoC shows animations with correct colors
+      (bench: 20 A-class powerbank, 22.5 W/5 V port — 2026-12-04)
+- [x] 200 px strip test done (2026-12-04): both-ends injection via the breadboard rail;
+      full white runs without flicker/brownout but the voltage gradient kills blue by
+      mid-strip and starves green toward the tail (§6) — fine for colorful content,
+      white needs shorter runs or more injection points; 75 % level shows the same hue
+      gradient, just dimmer
 - [ ] LCD shows seller demo / LVGL hello world with correct colors (offset right)
 - [ ] Touch selects animation; sliders change speed/fade/hue
 - [ ] Demo mode cycles animations from the touchscreen
