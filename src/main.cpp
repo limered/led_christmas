@@ -4,7 +4,7 @@
 #include "config.h"
 
 uint8_t fps = 30;
-Renderer renderer(45, 1);
+Renderer renderer(200, 1);
 
 void setup()
 {
@@ -62,6 +62,9 @@ void loop()
     break;
   case 9:
     waves(&renderer);
+    break;
+  case 10:
+    full_white_test(&renderer);
     break;
   default:
     // renderer.clear(red);

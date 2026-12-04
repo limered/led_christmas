@@ -3,6 +3,10 @@
 
 #pragma once
 
+// Strip length in pixels (bench test strip: 200 px duck wings) — file-scope constant
+// so the animation code can size its buffers to the same length.
+static const uint16_t pixelCount = 200;
+
 struct Coord
 {
   int8_t x;
@@ -32,7 +36,6 @@ struct Coord
 
 class Renderer
 {
-  static const uint16_t pixelCount = 45;
   static const uint8_t pixelPin = 4; // strip data on header pin 17 (GPIO4) per MIGRATION.md §2.1
   uint8_t saveLightValue = 7;
   float savePercent = 0.5;
@@ -108,7 +111,7 @@ public:
       x = frameWidth - x - 1;
     }
 
-    uint8_t index = y * frameWidth + x;
+    uint16_t index = y * frameWidth + x;
     frameBuffer[index] = col;
   }
 

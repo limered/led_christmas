@@ -44,7 +44,7 @@ void runner_with_offset(Renderer *renderer, uint8_t offset, uint8_t length, RgbC
 
 void runner(Renderer *renderer)
 {
- runner_with_offset(renderer, 0, 45);
+ runner_with_offset(renderer, 0, pixelCount);
 }
 
 uint8_t runner_direction = 1;
@@ -63,9 +63,9 @@ void runner_front_to_back(Renderer *renderer){
 void sparkler(Renderer *renderer)
 {
   if(useHsl)
-    renderer->setPixel(random(45), 0, hueShiftColor);
+    renderer->setPixel(random(pixelCount), 0, hueShiftColor);
   else
-    renderer->setPixel(random(45), 0, white);
+    renderer->setPixel(random(pixelCount), 0, white);
 }
 
 
@@ -160,31 +160,33 @@ void moving_dot(Renderer *renderer)
   }
 
   dot_position = dot_position + direction * (turbo == 1 ? 3 : 1);
-  if(dot_position > 44){
+  if(dot_position > pixelCount - 1){
     dot_position = 0;
   }
   if(dot_position < 0){
-    dot_position = 44;
+    dot_position = pixelCount - 1;
   }
   renderer->setPixel(dot_position, 0, current_color());
 }
 
 
 // conway
-uint8_t conway_positions[45] = {0};
-uint8_t conway_buffer[45] = {0};
+uint8_t conway_positions[pixelCount] = {0};
+uint8_t conway_buffer[pixelCount] = {0};
 uint8_t conway_iterations = 0;
 
 void conway_init(Renderer *renderer){
-  for(uint8_t i = 0; i < 45; i++){
+  for(uint8_t i = 0; i < pixelCount; i++){
     conway_positions[i] = random(2);
   }
 }
 
-uint8_t get_cell(uint8_t index){
-  auto real_index = index < 0 ? 45 + index : index;
-  real_index = index > 97 ? index % 45 : index;
-  return conway_positions[real_index];
+uint8_t get_cell(int index){
+  // Correct circular indexing. The old version read past the 45-entry arrays at
+  // the right edge and mapped the left-edge underflow (255) to the wrong cell;
+  // modulo wrapping fixes both without changing the visual style.
+  index = ((index % pixelCount) + pixelCount) % pixelCount;
+  return conway_positions[index];
 }
 
 uint8_t calculate_alive(uint8_t index){
@@ -198,7 +200,7 @@ uint8_t calculate_alive(uint8_t index){
 
 void conway(Renderer *renderer){
   if(renderer->framesSinceStart % 5 != 0){
-    for(uint8_t i = 0; i < 45; i++){
+    for(uint8_t i = 0; i < pixelCount; i++){
       if(conway_positions[i] == 1){
         renderer->setPixel(i, 0, current_color());
       }
@@ -207,12 +209,12 @@ void conway(Renderer *renderer){
   }
   conway_iterations++;
   bool still_alive = false;
-  for(uint8_t i = 0; i < 45; i++){
+  for(uint8_t i = 0; i < pixelCount; i++){
     conway_buffer[i] = calculate_alive(i);
     still_alive = still_alive || conway_buffer[i] == 1;
   }
   bool changes = false;
-  for(uint8_t i = 0; i < 45; i++){
+  for(uint8_t i = 0; i < pixelCount; i++){
     changes = changes || conway_positions[i] != conway_buffer[i];
     conway_positions[i] = conway_buffer[i];
     if(conway_positions[i] == 1){
@@ -286,7 +288,7 @@ float wave_coord = 0;
 void waves(Renderer *renderer)
 {
   wave_coord += 0.1;
-  for(uint8_t i = 0; i < 45; i++){
+  for(uint8_t i = 0; i < pixelCount; i++){
     float y = sin(i * 0.1 + wave_coord) * 0.5 + 0.5;
     renderer->setPixel(i, 0, HslColor(y, 1.0, 0.5));
   }
@@ -304,4 +306,15 @@ void strobo(Renderer *renderer)
   if(random(60) == 1){
     nextColor();
   }
+}
+
+// white draw test (bench): constant white at a set level for power/wiring tests.
+// 255 ≈ 12 A demand at 200 px; 191 = 75 % ≈ 9 A. The supply self-limits via voltage
+// sag — the visible channel dropout maps the rail voltage along the strip
+// (blue dies first ≈ 3.5 V, then green ≈ 3.3 V, red survives everywhere).
+// Select with config.animationIndex = 10 (not in animation_names, so demo never picks it).
+static const uint8_t draw_test_level = 255;  // 255 = full-draw worst case (≈ 12 A at 200 px)
+void full_white_test(Renderer *renderer)
+{
+  renderer->clear(RgbColor(draw_test_level, draw_test_level, draw_test_level));
 }
