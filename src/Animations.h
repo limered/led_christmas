@@ -191,13 +191,13 @@ void UpdateAnt(Ant *ant, Renderer *renderer)
 
   if (ant->x < 0)
   {
-    ant->x = renderer->frameWidth - 1;
+    ant->x = renderer->frameWidth * 2 - 1;
   }
   if (ant->y < 0)
   {
     ant->y = renderer->frameHeight - 1;
   }
-  if (ant->x > renderer->frameWidth)
+  if (ant->x > renderer->frameWidth * 2)
   {
     ant->x = 0 + 1;
   }
@@ -207,6 +207,7 @@ void UpdateAnt(Ant *ant, Renderer *renderer)
   }
 }
 
+// Ants roam a wrap-around world spanning both panels (setSpan, 2026-12-08):
 void Ants(Renderer *renderer)
 {
 
@@ -215,12 +216,12 @@ void Ants(Renderer *renderer)
   UpdateAnt(&antC, renderer);
   UpdateAnt(&antD, renderer);
 
-  renderer->setPixel(antA.x, antA.y, (useHsl) ? RgbColor(hueShiftColor) : red);
-  renderer->setPixel(antB.x, antB.y, (useHsl) ? RgbColor(hueShiftColor) : green);
-  renderer->setPixel(antC.x, antC.y, (useHsl) ? RgbColor(hueShiftColor) : blue);
-  renderer->setPixel(antD.x, antD.y, (useHsl) ? RgbColor(hueShiftColor) : yellow);
-  renderer->setPixel(antA.x, antD.y, (useHsl) ? RgbColor(hueShiftColor) : cyan);
-  renderer->setPixel(antB.x, antC.y, (useHsl) ? RgbColor(hueShiftColor) : magenta);
+  renderer->setSpan(antA.x, antA.y, (useHsl) ? RgbColor(hueShiftColor) : red);
+  renderer->setSpan(antB.x, antB.y, (useHsl) ? RgbColor(hueShiftColor) : green);
+  renderer->setSpan(antC.x, antC.y, (useHsl) ? RgbColor(hueShiftColor) : blue);
+  renderer->setSpan(antD.x, antD.y, (useHsl) ? RgbColor(hueShiftColor) : yellow);
+  renderer->setSpan(antA.x, antD.y, (useHsl) ? RgbColor(hueShiftColor) : cyan);
+  renderer->setSpan(antB.x, antC.y, (useHsl) ? RgbColor(hueShiftColor) : magenta);
 }
 
 //////////////////////////

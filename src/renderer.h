@@ -131,6 +131,22 @@ public:
     }
   }
 
+  // Span canvas (2026-12-08): a 2 x PANEL_W wrap-around world — columns
+  // 0..PANEL_W-1 = front panel, PANEL_W..2*PANEL_W-1 = back panel, column
+  // order following the body circumference (the front's wearer-left edge
+  // meets the back's wearer-left edge), so a sprite can walk off one panel
+  // onto the other. Opt-in for animations that cross between screens; the
+  // mirrored setPixel canvas above is unchanged.
+  void setSpan(int x, int y, RgbColor col)
+  {
+    if (x < 0 || x >= 2 * frameWidth || y < 0 || y > frameHeight - 1)
+      return;
+    if (x < frameWidth)
+      frameBuffer[layout::panelPixel(layout::FRONT_START, x, y)] = col;
+    else
+      frameBuffer[layout::panelPixel(layout::BACK_START, x - frameWidth, y)] = col;
+  }
+
   void draw(Coord *coord, uint8_t size, Coord position, RgbColor color)
   {
     for (size_t i = 0; i < size; i++)
