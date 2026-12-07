@@ -408,10 +408,18 @@ layout-agnostic in the meantime.
 
 ### 9.1 Step 1 (demo): drawing / pattern mode (layout-agnostic)
 
-* The demo must work **before the physical layout exists**: `Renderer(w, h)` already
-  models a 2D canvas (serpentine `setPixel(x, y)`), and 2D primitives exist in
-  `Animations.h` (`Coord`, `vLine`, `hLine`). The 10 existing 1D animations keep working
-  (canvas treated as a single row or per-region rows).
+* **2D canvas decided (2026-12-07):** one 5×10 canvas mirrored to BOTH panels —
+  every spectator sees the same upright show (user decision; the later game can
+  still write each panel separately). `Renderer.setPixel(x, y)` now writes that
+  canvas through `layout::panelPixel()` (the old serpentine formula is gone),
+  and the 1D animations address the raw chain via the new
+  `Renderer.setChain(index, col)` — a mechanical, behavior-preserving port.
+  `Animations.h` (the old 2D matrix library, previously not compiled anywhere)
+  now builds against the shared `my_colors.h` palette — its private dimmer
+  color copy (maxC = 80) collided with the shared module and ignored the UI's
+  special/HSL toggle. Its animations are under review one by one
+  (keep / adapt / drop); `PartyLine` runs as `config.animationIndex` 12 as the
+  bench proof of the mirror.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
   Hue/speed/fade sliders from the web-form UI parity list stay.
@@ -519,6 +527,9 @@ power through the wings to reach the back panel.
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 11) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
+- [x] layout_test verified on the costume (2026-12-07) — regions confirmed
+- [ ] 2D canvas proof: PartyLine (animationIndex 12) draws the same upright
+      sweeping line on the front AND back panels (mirror mode, §9.1)
 
 ## 11. References
 
