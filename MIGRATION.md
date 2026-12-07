@@ -421,8 +421,11 @@ layout-agnostic in the meantime.
   (keep / adapt / drop) — **PartyLine: KEEP (2026-12-08)**, promoted to mode
   10 `partyline` in the enumeration (panels only; a full-chain variant
   sweeping wings too is an idea for later). **Sparkle (2D): DROP
-  (2026-12-08)** — duplicate of the 1D `sparkler`. The mirror itself is still
-  to be verified on hardware. Review proofs run from bench slot 13 upward.
+  (2026-12-08)** — duplicate of the 1D `sparkler`. **Runner (2D): KEEP
+  (2026-12-08)**, promoted to mode 11 `runner_2d`. The mirror itself is
+  still to be verified on hardware. Review proofs run from the `bench_proof`
+  slot in config.h (animation_count + 3), so they stop renumbering as
+  keepers accumulate.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
   Hue/speed/fade sliders from the web-form UI parity list stay.
@@ -533,8 +536,8 @@ power through the wings to reach the back panel.
 - [x] layout_test verified on the costume (2026-12-07) — regions confirmed
 - [ ] PartyLine (mode 10) verified as mirrored: same upright sweep on front
       AND back panels — verdict KEEP (2026-12-08), mirror check pending
-- [ ] Runner (2D) proof (animationIndex 13): three dots climbing the
-      columns on both panels (review)
+- [ ] Runner (2D) proof: KEEP verdict (2026-12-08) — mode 11 `runner_2d`
+- [ ] Ants proof (bench_proof slot): four wandering dots on both panels (review)
 
 ## 11. References
 
