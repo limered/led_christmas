@@ -223,6 +223,17 @@ boot + serial output confirmed over USB CDC, animation loop running without pani
   table generalizes it to arbitrary placement. Animations and drawing reference
   coordinates/regions, never raw indices → re-plumbing the costume touches exactly
   one file.
+* **Chain assignment confirmed (2026-12-07):** front screen = px 1–50, right arm =
+  51–100, back screen = 101–150, left arm = 151–200 (1-based). Both screens are
+  **5×10, serpentine in columns**: the chain enters at the panel's bottom-right
+  corner, runs 10 up, then 10 down / up / down / up, ending top-left — same
+  pattern on the back panel, read as seen facing the back (bench to confirm).
+  Implemented in `src/layout.h` (region constants + `panelPixel()` table for
+  later 2D drawing; `renderer.h` asserts strip length == layout total).
+  Bench check: `layout_test` (`config.animationIndex = 11`) paints the four
+  regions green / red / blue / yellow from the palette, in chain order —
+  proves the region boundaries; the serpentine INSIDE a panel needs a
+  gradient/coordinate test before any 2D content.
 * Power: 200 px × 60 mA = 12 A absolute max; at capped costume brightness
   (~25 %) average ~1 A, peaks ~3 A → 5 V/4 A-class supply.
   **⚠️ Voltage drop dominates at this length: inject 5 V at both wing roots
@@ -506,6 +517,8 @@ power through the wings to reach the back panel.
 - [ ] Late-night flag dims strip (saveMode cap) and screen backlight
       (PWM night mode, ~15 % duty — implemented §8, bench verification pending)
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
+- [ ] layout_test (animationIndex 11) lights the regions in chain order:
+      front green, right arm red, back blue, left arm yellow (§6 mapping)
 
 ## 11. References
 
