@@ -12,9 +12,9 @@ struct Config
   float fade = 0.7f;             // clearDegradation 0.0..0.9
   float hueShiftSpeed = 0.01f;   // hue speed 0.0..0.6
   bool useHsl = false;           // "Special Mode" checkbox (old default "usehsl_" -> off)
-  bool demo = true;              // "Demo Mode" on (old web-form default)
+  bool demo = false;             // TEMP bench: keep the 2D proof stable (revert via git checkout)
   bool late = false;              // 50 % save-mode cap engaged — 200 px bench strip on a powerbank
-  uint8_t animationIndex = 9;    // "waves"
+  uint8_t animationIndex = 13;   // TEMP bench: sparkle review proof on boot (revert via git checkout)
 };
 
 Config config; // single definition (header-only project: main.cpp is the only TU)
@@ -30,18 +30,20 @@ const char *animation_names[] = {
     "conway",
     "runner_multi",
     "icing",
-    "waves"};
-const uint8_t animation_count = 10;
+    "waves",
+    "partyline"};
+const uint8_t animation_count = 11;
 
 // Same name/semantics as interface.h: index of the selected animation,
 // or 255 (= default case in main.cpp -> strobo) for out-of-range values.
-// 10 = full-white draw test, 11 = layout check, 12 = 2D canvas proof
-// (bench-only — deliberately not in animation_names, so demo never picks
-// them; select by setting config.animationIndex directly, e.g. a temporary
+// 0..10 = enumerated modes (10 1D + partyline); bench slots above the
+// enumeration, deliberately not in animation_names so demo never picks them:
+// 11 = full-white draw test, 12 = layout check, 13 = 2D review proofs.
+// Select bench slots by setting config.animationIndex directly (temporary
 // default in config.h).
 uint8_t animation_index()
 {
-  return config.animationIndex <= 12 ? config.animationIndex : 255;
+  return config.animationIndex <= 13 ? config.animationIndex : 255;
 }
 
 // Getters — same names and semantics as interface.h so main.cpp ports 1:1.
@@ -92,7 +94,7 @@ void progress_demo_switcher()
     config.fade = random(40, 90) / 100.0f;
     config.hueShiftSpeed = 0.01f;
     config.useHsl = random(4) < 1;
-    pDemoAnimations = (pDemoAnimations + random(1, 4)) % 10;
+    pDemoAnimations = (pDemoAnimations + random(1, 4)) % animation_count;
     config.animationIndex = pDemoAnimations;
   }
   else

@@ -76,14 +76,17 @@ void loop()
   case 9:
     waves(&renderer);
     break;
-  case 10:
+  case 10: // 2D: partyline — kept 2026-12-08, panels only (full-chain variant: later idea)
+    PartyLine(&renderer);
+    break;
+  case 11: // bench: full-white draw test
     full_white_test(&renderer);
     break;
-  case 11:
+  case 12: // bench: layout check
     layout_test(&renderer);
     break;
-  case 12: // bench proof of the mirrored 2D canvas (review pending)
-    PartyLine(&renderer);
+  case 13: // bench proof: sparkle candidate (review pending)
+    Sparkle(&renderer);
     break;
   default:
     // renderer.clear(red);
