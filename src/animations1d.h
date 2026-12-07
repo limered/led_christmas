@@ -318,3 +318,22 @@ void full_white_test(Renderer *renderer)
 {
   renderer->clear(RgbColor(draw_test_level, draw_test_level, draw_test_level));
 }
+
+// Layout check (bench): paints the four costume regions in four palette
+// colors so the physical mapping can be verified at a glance —
+// front screen green (px 1-50), right arm red (51-100), back screen blue
+// (101-150), left arm yellow (151-200). Flat fills: this proves the region
+// boundaries in chain order, not the serpentine INSIDE a panel (that needs a
+// coordinate/gradient test before 2D content). Select with
+// config.animationIndex = 11 (not in animation_names, so demo never picks it).
+void layout_test(Renderer *renderer)
+{
+  for (uint16_t i = 0; i < layout::PANEL_PIXELS; i++)
+    renderer->setPixel(layout::FRONT_START + i, 0, green);
+  for (uint16_t i = 0; i < layout::WING_PIXELS; i++)
+    renderer->setPixel(layout::WING_R_START + i, 0, red);
+  for (uint16_t i = 0; i < layout::PANEL_PIXELS; i++)
+    renderer->setPixel(layout::BACK_START + i, 0, blue);
+  for (uint16_t i = 0; i < layout::WING_PIXELS; i++)
+    renderer->setPixel(layout::WING_L_START + i, 0, yellow);
+}

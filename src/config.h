@@ -13,7 +13,7 @@ struct Config
   float hueShiftSpeed = 0.01f;   // hue speed 0.0..0.6
   bool useHsl = false;           // "Special Mode" checkbox (old default "usehsl_" -> off)
   bool demo = true;              // "Demo Mode" on (old web-form default)
-  bool late = true;              // 50 % save-mode cap engaged — 200 px bench strip on a powerbank
+  bool late = false;              // 50 % save-mode cap engaged — 200 px bench strip on a powerbank
   uint8_t animationIndex = 9;    // "waves"
 };
 
@@ -35,10 +35,12 @@ const uint8_t animation_count = 10;
 
 // Same name/semantics as interface.h: index of the selected animation,
 // or 255 (= default case in main.cpp -> strobo) for out-of-range values.
-// 10 = full-white draw test — deliberately not in animation_names, so demo never picks it.
+// 10 = full-white draw test, 11 = layout check (both bench-only — deliberately
+// not in animation_names, so demo never picks them; select by setting
+// config.animationIndex directly, e.g. a temporary default in config.h).
 uint8_t animation_index()
 {
-  return config.animationIndex <= 10 ? config.animationIndex : 255;
+  return config.animationIndex <= 11 ? config.animationIndex : 255;
 }
 
 // Getters — same names and semantics as interface.h so main.cpp ports 1:1.

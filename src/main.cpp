@@ -77,6 +77,9 @@ void loop()
   case 10:
     full_white_test(&renderer);
     break;
+  case 11:
+    layout_test(&renderer);
+    break;
   default:
     // renderer.clear(red);
     strobo(&renderer);

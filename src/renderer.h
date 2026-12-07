@@ -3,9 +3,13 @@
 
 #pragma once
 
+#include "layout.h"
+
 // Strip length in pixels (bench test strip: 200 px duck wings) — file-scope constant
 // so the animation code can size its buffers to the same length.
 static const uint16_t pixelCount = 200;
+static_assert(pixelCount == layout::PIXEL_COUNT,
+              "renderer strip length must match the costume layout in layout.h");
 
 struct Coord
 {

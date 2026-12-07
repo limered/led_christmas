@@ -466,9 +466,12 @@ private:
     lcd->fillRect(0, ui_geometry::INFO_TOP, 172,
                   ui_geometry::INFO_BOTTOM - ui_geometry::INFO_TOP, ui_colors::BG);
 
-    // Counter "n/10".
+    // Counter "n/10" — bench indices (10, 11) sit outside the enumeration.
     char counter[12];
-    snprintf(counter, sizeof(counter), "%u/%u", config.animationIndex + 1, animation_count);
+    if (config.animationIndex < animation_count)
+      snprintf(counter, sizeof(counter), "%u/%u", config.animationIndex + 1, animation_count);
+    else
+      snprintf(counter, sizeof(counter), "test %u", config.animationIndex);
     drawCentered(counter, ui_geometry::COUNTER_Y, 2, ui_colors::TEXT, ui_colors::BG);
 
     drawName();
@@ -481,7 +484,11 @@ private:
   // back to the smaller one if a line still overflows.
   inline void drawName()
   {
-    const char *name = animation_names[config.animationIndex];
+    // Bench indices (10, 11) have no entry in animation_names — show a
+    // placeholder instead of reading past the table.
+    const char *name = config.animationIndex < animation_count
+                           ? animation_names[config.animationIndex]
+                           : "bench";
     const uint8_t candidates[] = {3, 2};
     const int16_t maxWidth = 164;
 
