@@ -11,7 +11,7 @@ namespace lcd_pins
   constexpr uint8_t MOSI = 39; // LCD_MOSI
   constexpr uint8_t DC = 45;   // LCD_DC
   constexpr uint8_t RST = 40;  // LCD_RST
-  constexpr uint8_t BL = 46;   // LCD_BL (Phase 5: PWM for night mode)
+  constexpr uint8_t BL = 46;   // LCD_BL (PWM backlight, see backlight below)
 }
 
 // Display stack = the vendor-verified one (Waveshare ESP32-S3-Touch-LCD-1.47
@@ -127,6 +127,48 @@ static void lcdVendorInit()
   lcdBus->batchOperation(init_operations, sizeof(init_operations));
 }
 
+// Backlight PWM (Phase 5): GPIO46 drives the panel backlight, active high
+// (bench-verified polarity from the vendor demo). LEDC channel 0 @ 20 kHz,
+// 10-bit duty — above the visible-flicker band, and LEDC is independent of the
+// RMT channel NeoPixelBus occupies. "Late" mode dims the screen to NIGHT_DUTY
+// instead of hard-cutting it, so the UI stays operable after dark. Duty ramps
+// one step per loop() call: toggling "late" crossfades over ~0.5 s at 30 fps,
+// and at boot the screen fades up from dark to the configured level (soft
+// power-on — config.late defaults true, so the costume boots dim).
+namespace backlight
+{
+  constexpr uint8_t PIN = lcd_pins::BL;
+  constexpr uint8_t CHANNEL = 0;
+  constexpr uint32_t FREQ_HZ = 20000;
+  constexpr uint8_t BITS = 10;
+  constexpr uint16_t MAX_DUTY = (1 << BITS) - 1;          // 1023 = full brightness
+  constexpr uint16_t NIGHT_DUTY = MAX_DUTY * 15 / 100;    // late-mode level (~15 %)
+  constexpr uint16_t RAMP_STEP = 64;                      // duty change per loop() call
+
+  uint16_t duty = 0; // dark until the first apply() ramp lands on the target
+
+  inline void setup()
+  {
+    ledcSetup(CHANNEL, FREQ_HZ, BITS);
+    ledcAttachPin(PIN, CHANNEL);
+    ledcWrite(CHANNEL, duty);
+  }
+
+  // Step the duty toward the target level; call once per frame.
+  inline void apply(bool night)
+  {
+    uint16_t target = night ? NIGHT_DUTY : MAX_DUTY;
+    if (duty == target)
+      return;
+    int32_t step = target > duty ? RAMP_STEP : -(int32_t)RAMP_STEP;
+    int32_t next = (int32_t)duty + step;
+    if ((step > 0 && next > target) || (step < 0 && next < target))
+      next = target; // land exactly on the target, no overshoot
+    duty = (uint16_t)next;
+    ledcWrite(CHANNEL, duty);
+  }
+}
+
 // Bring-up, mirroring the vendor demo's order: manual reset pulse, bus+panel
 // init, vendor register load, rotation, backlight on. (The gray-splash
 // backlight self-test used during bring-up was removed after bench
@@ -145,7 +187,6 @@ inline bool lcdSetup()
   lcd->setRotation(0); // portrait: 172 wide x 320 tall
 
   lcd->fillScreen(0x000000U);
-  pinMode(lcd_pins::BL, OUTPUT);
-  digitalWrite(lcd_pins::BL, HIGH); // full brightness; PWM night mode = Phase 5
+  backlight::setup(); // PWM attached dark; loop() ramps to the configured level
   return ok;
 }

@@ -17,7 +17,7 @@ void setup()
   while (!Serial && millis() - serialWaitStart < 2000)
     ;
 
-  Serial.println("[s3_lcd] booted - Phase 4 PoC: left/right buttons enumerate the 1D animations");
+  Serial.println("[s3_lcd] booted - Phase 5: touch UI in the animation loop, backlight PWM night mode");
 
   // Touch reset happens before panel init; no reset line is touched after it.
   touch.preReset();
@@ -102,6 +102,8 @@ void loop()
   ShiftHue();
 
   // saveMode follows the late flag every frame so un-checking "late" in the
-  // settings view re-brightens the strip.
+  // settings view re-brightens the strip; the backlight follows the same flag
+  // (dims to NIGHT_DUTY instead of full brightness).
   renderer.saveMode = is_late();
+  backlight::apply(is_late());
 }
