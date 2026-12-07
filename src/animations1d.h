@@ -229,37 +229,27 @@ void conway(Renderer *renderer){
   }
 }
 
-// runner multi
-uint8_t runner_positions[6] = 
-{
-  waist_offset, 
-  buttons_offset,
-  l_arm_offset,
-  l_leg_offset,
-  r_leg_offset,
-  r_arm_offset
-};
+// runner multi — adapted 2026-12-08: zones are now the costume's four
+// regions from layout.h (one dot per region → whole costume lit), replacing
+// the gingerbread zone table whose zero-length leg zones parked a static dot
+// at chain 0. All zones are 50 px, so each dot advances on its own frame
+// cadence (1/2/3/5) to keep the original's independent rhythms.
+const uint16_t runnerZoneStart[4] = {
+    layout::FRONT_START, layout::WING_R_START, layout::BACK_START, layout::WING_L_START};
+const uint16_t runnerZoneLen[4] = {
+    layout::PANEL_PIXELS, layout::WING_PIXELS, layout::PANEL_PIXELS, layout::WING_PIXELS};
+const uint8_t runnerZoneAdvance[4] = {1, 2, 3, 5}; // advance every k-th frame
+uint16_t runnerZonePos[4] = {0, 0, 0, 0};
 
 void runner_multi(Renderer *renderer)
 {
-  for (size_t i = 0; i < 6; i++)
+  for (uint8_t i = 0; i < 4; i++)
   {
+    if (renderer->framesSinceStart % runnerZoneAdvance[i] == 0)
+      runnerZonePos[i] = (runnerZonePos[i] + 1) % runnerZoneLen[i];
     auto color_id = (pColors + i) % 6;
-    renderer->setChain(runner_positions[i], colors[color_id]);
+    renderer->setChain(runnerZoneStart[i] + runnerZonePos[i], colors[color_id]);
   }
-
-  runner_positions[0] = (runner_positions[0] + 1 >= waist_offset + waist_length) 
-    ? waist_offset : runner_positions[0] + 1;
-  runner_positions[1] = (runner_positions[1] + 1 >= buttons_offset + buttons_length) 
-  ? buttons_offset : runner_positions[1] + 1;
-  runner_positions[2] = (runner_positions[2] + 1 >= l_arm_offset + l_arm_length) 
-  ? l_arm_offset : runner_positions[2] + 1;
-  // runner_positions[3] = (runner_positions[3] + 1 >= l_leg_offset + l_leg_length) 
-  // ? l_leg_offset : runner_positions[3] + 1;
-  // runner_positions[4] = (runner_positions[4] + 1 >= r_leg_offset + r_leg_length) 
-  // ? r_leg_offset : runner_positions[4] + 1;
-  runner_positions[5] = (runner_positions[5] + 1 >= r_arm_offset + r_arm_length) 
-  ? r_arm_offset : runner_positions[5] + 1;
 
   if(random(30) == 1){
     nextColor();
