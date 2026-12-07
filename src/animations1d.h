@@ -33,7 +33,7 @@ uint8_t runner_position = 0;
 
 void runner_with_offset(Renderer *renderer, uint8_t offset, uint8_t length, RgbColor color = cyan){
 
-  renderer->setPixel(runner_position + offset, 0, current_color());
+  renderer->setChain(runner_position + offset, current_color());
 
   runner_position++;
   if(runner_position >= offset + length){
@@ -50,10 +50,10 @@ void runner(Renderer *renderer)
 uint8_t runner_direction = 1;
 void runner_front_to_back(Renderer *renderer){
 
-  renderer->setPixel(runner_position, 0, current_color());
+  renderer->setChain(runner_position, current_color());
 
   runner_position += runner_direction;
-  if(runner_position >= renderer->frameWidth || runner_position <= 0){
+  if(runner_position >= pixelCount || runner_position <= 0){
     runner_direction *= -1;
     nextColor();
   }
@@ -63,9 +63,9 @@ void runner_front_to_back(Renderer *renderer){
 void sparkler(Renderer *renderer)
 {
   if(useHsl)
-    renderer->setPixel(random(pixelCount), 0, hueShiftColor);
+    renderer->setChain(random(pixelCount), hueShiftColor);
   else
-    renderer->setPixel(random(pixelCount), 0, white);
+    renderer->setChain(random(pixelCount), white);
 }
 
 
@@ -102,15 +102,15 @@ void loading(Renderer *renderer)
 
   uint8_t leg_length = l_leg_length * (loading_percents[3] / 100.0);
   for(uint8_t i = 0; i < leg_length; i++){
-    renderer->setPixel(l_leg_offset + i, 0, current_color());
-    renderer->setPixel(r_arm_offset - i - 1, 0, current_color());
+    renderer->setChain(l_leg_offset + i, current_color());
+    renderer->setChain(r_arm_offset - i - 1, current_color());
   }
   // load buttons
   if(loading_percents[3] >= 100){
     loading_percents[1] = (loading_percents[1] + loading_speed >= 100) ? 100 : loading_percents[1] + loading_speed;
     uint8_t b_length = buttons_length * (loading_percents[1] / 100.0);
     for(uint8_t i = 0; i < b_length; i++){
-      renderer->setPixel(buttons_offset + i, 0, current_color());
+      renderer->setChain(buttons_offset + i, current_color());
     }
   }
   // load waist
@@ -118,7 +118,7 @@ void loading(Renderer *renderer)
     loading_percents[0] = (loading_percents[0] + loading_speed >= 100) ? 100 : loading_percents[0] + loading_speed;
     uint8_t w_length = waist_length * (loading_percents[0] / 100.0);
     for(uint8_t i = 0; i < w_length; i++){
-      renderer->setPixel(waist_offset + i, 0, current_color());
+      renderer->setChain(waist_offset + i, current_color());
     }
   }
   // load arms
@@ -127,8 +127,8 @@ void loading(Renderer *renderer)
     loading_percents[3] = (loading_percents[2] + loading_speed >= 100) ? 100 : loading_percents[3] + loading_speed;
     uint8_t arm_length = l_arm_length * (loading_percents[2] / 100.0);
     for(uint8_t i = 0; i < arm_length; i++){
-      renderer->setPixel(l_arm_offset + i, 0, current_color());
-      renderer->setPixel(r_arm_offset + i, 0, current_color());
+      renderer->setChain(l_arm_offset + i, current_color());
+      renderer->setChain(r_arm_offset + i, current_color());
     }
   }
   // blink
@@ -166,7 +166,7 @@ void moving_dot(Renderer *renderer)
   if(dot_position < 0){
     dot_position = pixelCount - 1;
   }
-  renderer->setPixel(dot_position, 0, current_color());
+  renderer->setChain(dot_position, current_color());
 }
 
 
@@ -202,7 +202,7 @@ void conway(Renderer *renderer){
   if(renderer->framesSinceStart % 5 != 0){
     for(uint8_t i = 0; i < pixelCount; i++){
       if(conway_positions[i] == 1){
-        renderer->setPixel(i, 0, current_color());
+        renderer->setChain(i, current_color());
       }
     }
     return;
@@ -218,7 +218,7 @@ void conway(Renderer *renderer){
     changes = changes || conway_positions[i] != conway_buffer[i];
     conway_positions[i] = conway_buffer[i];
     if(conway_positions[i] == 1){
-      renderer->setPixel(i, 0, current_color());
+      renderer->setChain(i, current_color());
     }
     conway_buffer[i] = 0;
   }
@@ -245,7 +245,7 @@ void runner_multi(Renderer *renderer)
   for (size_t i = 0; i < 6; i++)
   {
     auto color_id = (pColors + i) % 6;
-    renderer->setPixel(runner_positions[i], 0, colors[color_id]);
+    renderer->setChain(runner_positions[i], colors[color_id]);
   }
 
   runner_positions[0] = (runner_positions[0] + 1 >= waist_offset + waist_length) 
@@ -269,8 +269,8 @@ void runner_multi(Renderer *renderer)
 // rudolph
 void rudolph(Renderer *renderer)
 {
-  renderer->setPixel(36, 0, red);
-  renderer->setPixel(37, 0, red);
+  renderer->setChain(36, red);
+  renderer->setChain(37, red);
 }
 
 // icing
@@ -279,7 +279,7 @@ void icing(Renderer *renderer)
   renderer->clear(white);
 
   for(uint8_t i = buttons_offset; i < buttons_offset + buttons_length; i++){
-    renderer->setPixel(i, 0, hueShiftColor);
+    renderer->setChain(i, hueShiftColor);
   }
 }
 
@@ -290,7 +290,7 @@ void waves(Renderer *renderer)
   wave_coord += 0.1;
   for(uint8_t i = 0; i < pixelCount; i++){
     float y = sin(i * 0.1 + wave_coord) * 0.5 + 0.5;
-    renderer->setPixel(i, 0, HslColor(y, 1.0, 0.5));
+    renderer->setChain(i, HslColor(y, 1.0, 0.5));
   }
 }
 
@@ -329,11 +329,11 @@ void full_white_test(Renderer *renderer)
 void layout_test(Renderer *renderer)
 {
   for (uint16_t i = 0; i < layout::PANEL_PIXELS; i++)
-    renderer->setPixel(layout::FRONT_START + i, 0, green);
+    renderer->setChain(layout::FRONT_START + i, green);
   for (uint16_t i = 0; i < layout::WING_PIXELS; i++)
-    renderer->setPixel(layout::WING_R_START + i, 0, red);
+    renderer->setChain(layout::WING_R_START + i, red);
   for (uint16_t i = 0; i < layout::PANEL_PIXELS; i++)
-    renderer->setPixel(layout::BACK_START + i, 0, blue);
+    renderer->setChain(layout::BACK_START + i, blue);
   for (uint16_t i = 0; i < layout::WING_PIXELS; i++)
-    renderer->setPixel(layout::WING_L_START + i, 0, yellow);
+    renderer->setChain(layout::WING_L_START + i, yellow);
 }

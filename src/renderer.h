@@ -103,20 +103,32 @@ public:
     strip.Show();
   }
 
+  // 2D canvas write (canvas decision 2026-12-07): one PANEL_W x PANEL_H image,
+  // written to BOTH panels so front and back spectators see the same upright
+  // show. Coordinates are panel-local — x left->right, y bottom->top, as seen
+  // facing each panel; layout::panelPixel holds the per-panel serpentine.
+  // Out-of-canvas writes are dropped, as before. Float arguments from the 2D
+  // library truncate to int, same as the old project.
   void setPixel(int x, int y, RgbColor col)
   {
     if (x < 0 || x > frameWidth - 1 || y < 0 || y > frameHeight - 1)
     {
       return;
     }
+    frameBuffer[layout::panelPixel(layout::FRONT_START, x, y)] = col;
+    frameBuffer[layout::panelPixel(layout::BACK_START, x, y)] = col;
+  }
 
-    if (y % 2 == 1)
+  // Raw chain write for the 1D animations: index 0..199 in physical order.
+  // The old serpentine setPixel(x, 0, ...) on the (200, 1) canvas was exactly
+  // this; the canvas is now the 5x10 panel pair, so 1D code addresses the
+  // chain explicitly.
+  void setChain(uint16_t index, RgbColor col)
+  {
+    if (index < pixelCount)
     {
-      x = frameWidth - x - 1;
+      frameBuffer[index] = col;
     }
-
-    uint16_t index = y * frameWidth + x;
-    frameBuffer[index] = col;
   }
 
   void draw(Coord *coord, uint8_t size, Coord position, RgbColor color)
