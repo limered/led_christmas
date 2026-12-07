@@ -420,8 +420,9 @@ layout-agnostic in the meantime.
   special/HSL toggle. Its animations are under review one by one
   (keep / adapt / drop) — **PartyLine: KEEP (2026-12-08)**, promoted to mode
   10 `partyline` in the enumeration (panels only; a full-chain variant
-  sweeping wings too is an idea for later). The mirror itself is still to be
-  verified on hardware. Review proofs run from bench slot 13 upward.
+  sweeping wings too is an idea for later). **Sparkle (2D): DROP
+  (2026-12-08)** — duplicate of the 1D `sparkler`. The mirror itself is still
+  to be verified on hardware. Review proofs run from bench slot 13 upward.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
   Hue/speed/fade sliders from the web-form UI parity list stay.
@@ -532,7 +533,8 @@ power through the wings to reach the back panel.
 - [x] layout_test verified on the costume (2026-12-07) — regions confirmed
 - [ ] PartyLine (mode 10) verified as mirrored: same upright sweep on front
       AND back panels — verdict KEEP (2026-12-08), mirror check pending
-- [ ] Sparkle proof (animationIndex 13): twinkles on both panels (review)
+- [ ] Runner (2D) proof (animationIndex 13): three dots climbing the
+      columns on both panels (review)
 
 ## 11. References
 
