@@ -1,5 +1,7 @@
+#pragma once
 #include "Arduino.h"
 #include "renderer.h"
+#include "my_colors.h" // shared palette + nextColor/useHsl/hueShift — the UI drives these
 
 // Shared
 uint8_t posX = 0;
@@ -42,47 +44,16 @@ Coord hLine[25] = {
     Coord(23, 0),
     Coord(24, 0)};
 
-///////////
-// Color
-//////////
-uint8_t maxC = 80;
+///////////////////
+// Color (shared)
+//////////////////
+// The palette (green/red/.../white at full level), colors[], nextColor(),
+// hueShiftColor/hueShiftSpeed/useHsl/ShiftHue all come from my_colors.h —
+// this library previously carried its own dimmer copy (maxC = 80), which
+// collided with the shared one and ignored the UI's special/HSL toggle.
+// Library-local color extras only:
 float maxL = 1.0f;
-
-RgbColor green(0, maxC, 0);
-RgbColor red(maxC, 0, 0);
-RgbColor blue(0, 0, maxC);
-RgbColor magenta(maxC, 0, maxC);
-RgbColor yellow(maxC, maxC, 0);
-RgbColor cyan(0, maxC, maxC);
-RgbColor white(maxC, maxC, maxC);
-
-RgbColor darkGreen(0, maxC / 2, 0);
-
-uint8_t pColors = 0;
-HslColor colors[] = {
-    red,
-    green,
-    blue,
-    yellow,
-    magenta,
-    cyan,
-};
-void nextColor()
-{
-  pColors = (pColors + 1) % 6;
-}
-
-HslColor hueShiftColor(0, 1.0, 0.5);
-float hueShiftSpeed = 0.1;
-bool useHsl = false;
-void ShiftHue()
-{
-  hueShiftColor.H += hueShiftSpeed;
-  if (hueShiftColor.H >= 1.0)
-  {
-    hueShiftColor.H = 0;
-  }
-}
+RgbColor darkGreen(0, 127, 0);
 
 /////////////////////////////////
 // PartyLine

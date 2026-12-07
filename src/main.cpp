@@ -4,9 +4,11 @@
 #include "config.h"
 #include "touch.h"
 #include "ui.h"
+#include "Animations.h"
 
 uint8_t fps = 30;
-Renderer renderer(200, 1);
+// The 2D canvas: 5x10, mirrored to both panels (canvas decision 2026-12-07).
+Renderer renderer(layout::PANEL_W, layout::PANEL_H);
 
 void setup()
 {
@@ -79,6 +81,9 @@ void loop()
     break;
   case 11:
     layout_test(&renderer);
+    break;
+  case 12: // bench proof of the mirrored 2D canvas (review pending)
+    PartyLine(&renderer);
     break;
   default:
     // renderer.clear(red);
