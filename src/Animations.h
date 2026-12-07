@@ -51,8 +51,7 @@ Coord hLine[25] = {
 // hueShiftColor/hueShiftSpeed/useHsl/ShiftHue all come from my_colors.h —
 // this library previously carried its own dimmer copy (maxC = 80), which
 // collided with the shared one and ignored the UI's special/HSL toggle.
-// Library-local color extras only:
-float maxL = 1.0f;
+// Library-local color extras only (Sparkle's maxL went with its drop):
 RgbColor darkGreen(0, 127, 0);
 
 /////////////////////////////////
@@ -113,16 +112,8 @@ void PartyLine(Renderer *renderer)
 };
 
 ////////////////////////////////
-// Sparkle
+// Sparkle — dropped 2026-12-08 (review): duplicate of the 1D sparkler.
 ///////////////////////////////
-
-void Sparkle(Renderer *renderer)
-{
-  uint8_t x = random(renderer->frameWidth);
-  uint8_t y = random(renderer->frameHeight);
-  auto color = useHsl ? hueShiftColor : HslColor(0, 0, maxL);
-  renderer->setPixel(x, y, color);
-}
 
 //////////////////////////
 // Runner

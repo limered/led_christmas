@@ -85,8 +85,8 @@ void loop()
   case 12: // bench: layout check
     layout_test(&renderer);
     break;
-  case 13: // bench proof: sparkle candidate (review pending)
-    Sparkle(&renderer);
+  case 13: // bench proof: runner-2d candidate (review pending)
+    Runner(&renderer);
     break;
   default:
     // renderer.clear(red);
