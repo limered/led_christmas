@@ -263,6 +263,107 @@ demo mode toggle, "late night" toggle.
 **Decision (resolved):** web UI is dropped. `interface.h` stays in the repo as the
 reference for the animation list and the config parameters.
 
+**Phase 4 PoC (implemented, bench test pending):** touchscreen UI reduced to two
+buttons (◀ prev / ▶ next) that enumerate the 10 named 1D animations; every other
+config param stays at its default. First button press turns demo mode off — the
+demo random walk would otherwise re-randomize animation + params every ~15 s and
+fight the manual selection. Files:
+
+* `src/lcd.h` — display bring-up on **Arduino_GFX** (`moononournation/Arduino_GFX
+  v1.5.9`, the version the Waveshare demo bundles): `Arduino_ST7789` with the
+  vendor pin config (SPI2, DC 45 / CS 21 / SCK 38 / MOSI 39 / RST 40, 172×320,
+  col-offset 34, IPS=false) plus Waveshare's own `lcd_reg_init()` JD9853
+  register load, applied exactly in the demo's order. This is the transport
+  the control experiment proved working on this board — the first PoC used
+  LovyanGFX (same pins/mode/speed, init list mechanically verified
+  byte-identical to the vendor's) and its writes never reached the panel
+  (persistent gray = un-driven panel), so the PoC was ported to the vendor
+  stack. Backlight GPIO46 driven HIGH (vendor demo polarity).
+* `src/touch.h` — minimal AXS5106L driver over `Wire` (TP_SDA 42 / TP_SCL 41 /
+  TP_RST 47 / TP_INT 48, **100 kHz — the vendor demo's default**; 400 kHz read
+  attempts failed while the vendor path at 100 kHz works). Register protocol
+  cross-checked against Waveshare's own Arduino AXS5106L library
+  (github.com/toto04/axs5106l is a Rust port of it) and the mydazy ESP-IDF
+  driver: reg 0x01 = 6-byte touch frame [gesture, count, XH, XL, YH, YL] with
+  12-bit X/Y, reg 0x08 = 3-byte chip ID, reg 0xF0 {B3 55 AA 34 01} = soft
+  reset. The poll is gated on INT (active low) and on a begin()-confirmed
+  alive flag, so an idle frame costs one GPIO read. Touch-orientation
+  constants (`TOUCH_SWAP_XY/_MIRROR_X/_MIRROR_Y`, default mirror-X = the
+  vendor driver's rotation-0 mapping) get verified against the on-screen
+  fingertip trail + the serial raw-coordinate log. Reset strategy:
+  TP_RST is pulsed once *before* panel init (`touch.preReset()`, vendor
+  timing 200 ms low / 300 ms); no reset line is ever touched after panel
+  init (that would blank the panel), and begin() re-establishes the chip
+  with the I²C soft reset instead. On failure begin() scans the bus and
+  logs ACKed addresses — distinguishes a dead bus/ribbon seat (nothing
+  ACKs) from a present-but-silent chip.
+* `src/ui.h` — two views. **Animation view** (portrait): header with a "demo"
+  tag while demo mode is on, "n/10" counter, animation name in the large font
+  (wrapped at '_' boundaries), three 50 px buttons at the bottom (◀ prev /
+  cogwheel / ▶ next) with a pressed highlight, fingertip dot trail over the
+  free area; button hit zones are disjoint (they meet at the gap midpoints,
+  x=58 and x=116). Taps wrap over indices 0..9 — full-white test and strobo
+  stay outside the enumeration, same as the old web form. **Settings view**
+  (cogwheel): speed slider (10–120 fps), fade slider (0.00–0.90), hue-shift
+  slider (0.00–0.60) as drag-scrubbable tracks with live value readouts, and
+  three checkboxes (special = useHsl, demo, late) — one toggle per physical
+  touch — plus a full-width back button. The config is global: animation
+  switches never touch it, and settings changes apply to all animations.
+  View switches swallow the active touch until it settles so one tap cannot
+  act in both views.
+* `src/main.cpp` — boot order `touch.preReset() → lcdSetup() → touch.begin() →
+  ui.begin()`; `ui.service()` polled every ~2 ms inside the frame delay. One
+  fix against the old web-form behavior: `renderer.saveMode` now follows the
+  late flag every frame, so un-checking "late" re-brightens the strip.
+* `platformio.ini` — `lib_deps += moononournation/Arduino_GFX v1.5.9` (git tag;
+  vendor-verified transport; LovyanGFX removed after its writes never reached
+  the panel) + `-DDISABLE_COLOR_DEFINES` (keeps Arduino_GFX's BLACK/WHITE
+  macros away from my_colors.h).
+
+Bench verification (2026-12-07, PoC confirmed working):
+
+* LCD bring-up, UI colors, touch and buttons all verified on the bench strip +
+  200 px… (see checklist §10). Chip ID `510601`, fw `256`.
+* First button tap disables demo mode (by design — the demo random walk would
+  otherwise fight the manual selection).
+* Touch orientation confirmed by behavior: raw X mirrored (vendor rotation-0
+  mapping), Y upright; bottom taps land in the button band, ◀ steps back, ▶
+  steps forward.
+* **INT quirk:** the AXS5106L deasserts INT after each data read, so a held
+  finger re-fires the falling edge repeatedly → the UI sees rapid press/release
+  cycles while held. Turned into hold-to-repeat enumeration, **paced to one
+  step per 200 ms** (`REPEAT_INTERVAL_MS` in ui.h — the ungated rate skipped
+  through the list too fast to read names). The pressed-highlight visual is
+  cleared only ~100 ms after the finger leaves (`SETTLE_MS`), so the chip's
+  re-fire cycles don't flicker the button.
+* Tap reliability: touch is polled every ~2 ms inside the frame delay (a
+  13 fps frame is ~77 ms — level-polling once per frame missed most taps),
+  plus an INT falling-edge ISR latch (same approach as the vendor demo).
+
+**Bring-up lessons (2026-12-07):** the first PoC flash showed a dead screen;
+root cause was the LCD ribbon cable — it had been unplugged to solder the
+header feet and was re-seated badly. Diagnostics that pinned it down (kept in
+the repo until the PoC is verified):
+
+* `src/vendor_lcd_test.cpp` + `[env:vendor_test]` — Waveshare's own display
+  bring-up (their demo code, verbatim, Arduino_GFX v1.5.9) as a control
+  experiment: shows red text when panel, ribbon and routing are good.
+* Boot splash in `lcdSetup()`: mid-gray fill (invert-invariant, so it proves
+  panel init regardless of the invert flag) + backlight blink (reveals BL
+  polarity).
+* Strip-as-status during setup (dim blue → green → yellow) and a `[loop]`
+  heartbeat — the proven-working strip reports which stage setup reached
+  without a serial monitor.
+
+Verified along the way: the PoC's LovyanGFX init list is byte-identical to
+Waveshare's demo `lcd_reg_init()` (mechanically diffed); BL = GPIO46
+active-high and LCD_RST = GPIO40 confirmed from the demo source; the touch
+protocol matches their driver (reg 0x01 frame, X mirrored at rotation 0).
+Re-seat lesson: FPC connectors fail silently — check contact side up/down,
+full insertion, closed latch, pin-1 alignment, and solder splatter near the
+connector (the touch I²C runs through the same ribbon, so a bad seat kills
+screen AND touch together).
+
 ## 8. Phase 5 — Integration
 
 1. Run animations in `loop()` as today; service the touch/LVGL task in parallel
@@ -304,11 +405,61 @@ layout-agnostic in the meantime.
 
 * **No LVGL for these modes** — direct LovyanGFX sprite rendering; LVGL only for a
   future menu, if at all.
-* Game loop pinned to core 1, strip/touch housekeeping core 0, no WiFi during play.
+* Game loop pinned to core 1, strip/touch housekeeping core 0; radio per §9.4
+  (WiFi on when the phone controller is used, BLE then off — never both during play).
 * Touch via INT pin (GPIO48) → queue → drained each tick.
 * `clearDegradation` fade = free motion trails; `saveMode` scaling = brightness cap
   for battery/eyes.
 * One RMT channel per strip (S3: RMT 0–3; default method occupies RMT1).
+
+### 9.4 Wireless controller (phone) — latency budget
+
+Phone as game controller (helper in front, or pocket phone while wearing):
+
+| Control path | Transport | End-to-end | Verdict |
+|---|---|---|---|
+| Onboard touch (baseline) | direct | ~20–40 ms | reference — lowest latency |
+| Phone app + WiFi UDP (ESP32 softAP) | 5–15 ms | ~30–55 ms | ✅ realtime-feeling |
+| Web-app + WebSocket over softAP | 20–50 ms | ~50–100 ms | ✅ casual, zero install |
+| Phone app + BLE write-without-response | 20–50 ms | ~40–80 ms | ⚠️ plan B |
+| Web Bluetooth (Android Chrome only) | 30–100+ ms | ~60–130 ms | ⚠️ not iOS |
+| Via an internet server | +20–150 ms | 80–250+ ms | ❌ not realtime |
+
+Decisions: **WiFi softAP + UDP is the game-control radio** (direct link, no router hop;
+softAP reference code lives in `interface.h`). BLE stays available for non-critical
+side channels (battery telemetry, scores, mode switch) but only one radio active
+during play (shared 2.4 GHz radio; running both adds jitter). S3 has no Bluetooth
+Classic. **A server is not part of the realtime path** — direct device-to-phone only;
+a server would only serve scoreboards/OTA/remote features. Onboard touch remains the
+primary self-play input. WiFi radio costs ~80–150 mA (~15 % of the strip's capped
+budget) — acceptable, remember in battery math.
+
+### 9.5 Two-sided arena (front/back 5×10 panels)
+
+Costume layout: **5×10 panel on the front, 5×10 on the back** (100 px total; wings get
+the remaining 100). Game architecture:
+
+* **ESP32 = referee.** One game engine holds all state (incl. hidden info); phones are
+  dumb inputs. No phone-to-phone sync, no server in the path.
+* **WebSocket hub on the ESP32 softAP** (webapp served from the ESP32, PROGMEM or
+  LittleFS). Roles via URL (`/p1` = front, `/p2` = back). v1 = websockets; native UDP
+  apps are the later low-latency upgrade (§9.4). WS latency 50–100 ms is fine for the
+  target games and equal for both players → fair.
+* **Panels = per-player views**: front panel = the front player's board, back = back
+  player's. Rendering goes through the layout map regions (`front`, `back`), so chain
+  order and serpentine direction are free parameters — photo-document each panel's
+  pixel geometry during wiring (corner (0,0) + row direction).
+* **Wings = ambient aura**: existing 1D animations keep running on `wingL`/`wingR`
+  regions while the game uses `front`/`back`.
+* **1.47" LCD = lobby/scoreboard**: game select, start/restart, scores, turn indicator.
+
+Game candidates on 5×10 per side: ship-sinking (Battleship-like, turn-based, hidden
+info in referee memory — perfect fit), competitive mini-Tetris (5-wide well, garbage
+lines to the opponent, tight but playable), dual snake / stack tower as simpler
+engines. Mirrored co-op (shared fleet, two shooters) is a one-line variant.
+
+Wiring note: inject 5 V+GND at each panel root (front, back, wing roots) — don't chain
+power through the wings to reach the back panel.
 
 ---
 
@@ -326,8 +477,17 @@ layout-agnostic in the meantime.
       mid-strip and starves green toward the tail (§6) — fine for colorful content,
       white needs shorter runs or more injection points; 75 % level shows the same hue
       gradient, just dimmer
-- [ ] LCD shows seller demo / LVGL hello world with correct colors (offset right)
-- [ ] Touch selects animation; sliders change speed/fade/hue
+- [x] LCD shows seller demo / LVGL hello world with correct colors (offset right)
+      — verified 2026-12-07 via `env:vendor_test` (Waveshare demo bring-up shows
+      text on this board); first blackout was a badly re-seated LCD ribbon
+- [x] Phase 4 PoC flashed: LCD shows header / counter / name / two buttons with
+      correct colors (verified 2026-12-07 on the vendor Arduino_GFX stack)
+- [x] PoC touch orientation verified: ◀ = prev / ▶ = next, bottom band = buttons
+      (raw X mirrored, Y upright — matches the vendor driver's rotation-0 map)
+- [x] PoC left/right buttons enumerate the 10 1D animations; demo mode turns off
+      on the first tap; hold repeats the step, paced to 5/s (REPEAT_INTERVAL_MS)
+- [ ] Touch selects animation; sliders change speed/fade/hue (cogwheel settings
+      view: three sliders + special/demo/late checkboxes, global config)
 - [ ] Demo mode cycles animations from the touchscreen
 - [ ] Late-night flag dims strip (and backlight, if implemented)
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
