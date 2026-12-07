@@ -2,6 +2,8 @@
 #include "animations1d.h"
 #include "my_colors.h"
 #include "config.h"
+#include "touch.h"
+#include "ui.h"
 
 uint8_t fps = 30;
 Renderer renderer(200, 1);
@@ -15,7 +17,14 @@ void setup()
   while (!Serial && millis() - serialWaitStart < 2000)
     ;
 
-  Serial.println("[s3_lcd] booted - config ported from web form (Phase 2)");
+  Serial.println("[s3_lcd] booted - Phase 4 PoC: left/right buttons enumerate the 1D animations");
+
+  // Touch reset happens before panel init; no reset line is touched after it.
+  touch.preReset();
+  lcdSetup();
+  touch.begin();
+
+  ui.begin();
 
   renderer.init();
 
@@ -24,6 +33,8 @@ void setup()
 
 void loop()
 {
+  ui.service(); // poll touch / buttons; updates config.animationIndex
+
   renderer.clearDegradation = fade();
   renderer.clear();
 
@@ -75,7 +86,14 @@ void loop()
 
   fps = speed();
   renderer.render();
-  delay(1000 / fps);
+  // Poll the touch UI while waiting out the frame delay, so taps are not
+  // missed between animation frames (at 13 fps a frame is ~77 ms).
+  uint32_t frameStart = millis();
+  while (millis() - frameStart < 1000 / fps)
+  {
+    ui.service();
+    delay(2);
+  }
   renderer.framesSinceStart++;
   renderer.timeSinceStart += 1.0 / fps;
 
@@ -83,7 +101,7 @@ void loop()
   hueShiftSpeed = hue_shift_speed();
   ShiftHue();
 
-  if(is_late()){
-    renderer.saveMode = true;
-  }
+  // saveMode follows the late flag every frame so un-checking "late" in the
+  // settings view re-brightens the strip.
+  renderer.saveMode = is_late();
 }
