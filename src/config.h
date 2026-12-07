@@ -14,7 +14,7 @@ struct Config
   bool useHsl = false;           // "Special Mode" checkbox (old default "usehsl_" -> off)
   bool demo = false;             // TEMP bench: keep the 2D proof stable (revert via git checkout)
   bool late = false;              // 50 % save-mode cap engaged — 200 px bench strip on a powerbank
-  uint8_t animationIndex = 13;   // TEMP bench: sparkle review proof on boot (revert via git checkout)
+  uint8_t animationIndex = 14;   // TEMP bench: ants review proof on boot (revert via git checkout)
 };
 
 Config config; // single definition (header-only project: main.cpp is the only TU)
@@ -31,19 +31,26 @@ const char *animation_names[] = {
     "runner_multi",
     "icing",
     "waves",
-    "partyline"};
-const uint8_t animation_count = 11;
+    "partyline",
+    "runner_2d"};
+const uint8_t animation_count = 12;
+
+// Bench slots sit above the enumeration (UI and demo never pick them);
+// derived from animation_count so keepers joining the list don't renumber
+// them. Selected by setting config.animationIndex directly (temporary
+// default in config.h).
+const uint8_t bench_full_white = animation_count + 1;  // full-white draw test
+const uint8_t bench_layout_test = animation_count + 2; // layout check
+const uint8_t bench_proof = animation_count + 3;       // current review candidate
 
 // Same name/semantics as interface.h: index of the selected animation,
 // or 255 (= default case in main.cpp -> strobo) for out-of-range values.
-// 0..10 = enumerated modes (10 1D + partyline); bench slots above the
-// enumeration, deliberately not in animation_names so demo never picks them:
-// 11 = full-white draw test, 12 = layout check, 13 = 2D review proofs.
-// Select bench slots by setting config.animationIndex directly (temporary
-// default in config.h).
+// 0..animation_count-1 = enumerated modes; the bench_* slots in config.h sit
+// above the enumeration (full-white draw test, layout check, current 2D
+// review proof) — demo and the UI never pick them.
 uint8_t animation_index()
 {
-  return config.animationIndex <= 13 ? config.animationIndex : 255;
+  return config.animationIndex <= bench_proof ? config.animationIndex : 255;
 }
 
 // Getters — same names and semantics as interface.h so main.cpp ports 1:1.

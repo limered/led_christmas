@@ -312,8 +312,7 @@ void strobo(Renderer *renderer)
 // 255 ≈ 12 A demand at 200 px; 191 = 75 % ≈ 9 A. The supply self-limits via voltage
 // sag — the visible channel dropout maps the rail voltage along the strip
 // (blue dies first ≈ 3.5 V, then green ≈ 3.3 V, red survives everywhere).
-// Select with config.animationIndex = 11 (bench slot above the 11-mode
-// enumeration).
+// Select with config.animationIndex = bench_full_white (config.h constant).
 static const uint8_t draw_test_level = 255;  // 255 = full-draw worst case (≈ 12 A at 200 px)
 void full_white_test(Renderer *renderer)
 {
@@ -326,7 +325,7 @@ void full_white_test(Renderer *renderer)
 // (101-150), left arm yellow (151-200). Flat fills: this proves the region
 // boundaries in chain order, not the serpentine INSIDE a panel (that needs a
 // coordinate/gradient test before 2D content). Select with
-// config.animationIndex = 12 (bench slot above the 11-mode enumeration).
+// config.animationIndex = bench_layout_test (config.h constant).
 void layout_test(Renderer *renderer)
 {
   for (uint16_t i = 0; i < layout::PANEL_PIXELS; i++)

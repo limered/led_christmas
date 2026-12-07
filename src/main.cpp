@@ -79,14 +79,17 @@ void loop()
   case 10: // 2D: partyline — kept 2026-12-08, panels only (full-chain variant: later idea)
     PartyLine(&renderer);
     break;
-  case 11: // bench: full-white draw test
+  case 11: // 2D: runner_2d — kept 2026-12-08, panels only
+    Runner(&renderer);
+    break;
+  case bench_full_white: // bench: full-white draw test
     full_white_test(&renderer);
     break;
-  case 12: // bench: layout check
+  case bench_layout_test: // bench: layout check
     layout_test(&renderer);
     break;
-  case 13: // bench proof: runner-2d candidate (review pending)
-    Runner(&renderer);
+  case bench_proof: // bench proof: ants candidate (review pending)
+    Ants(&renderer);
     break;
   default:
     // renderer.clear(red);
