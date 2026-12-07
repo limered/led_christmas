@@ -230,7 +230,7 @@ boot + serial output confirmed over USB CDC, animation loop running without pani
   pattern on the back panel, read as seen facing the back (bench to confirm).
   Implemented in `src/layout.h` (region constants + `panelPixel()` table for
   later 2D drawing; `renderer.h` asserts strip length == layout total).
-  Bench check: `layout_test` (`config.animationIndex = 11`) paints the four
+  Bench check: `layout_test` (`config.animationIndex = 12`) paints the four
   regions green / red / blue / yellow from the palette, in chain order —
   proves the region boundaries; the serpentine INSIDE a panel needs a
   gradient/coordinate test before any 2D content.
@@ -418,8 +418,10 @@ layout-agnostic in the meantime.
   now builds against the shared `my_colors.h` palette — its private dimmer
   color copy (maxC = 80) collided with the shared module and ignored the UI's
   special/HSL toggle. Its animations are under review one by one
-  (keep / adapt / drop); `PartyLine` runs as `config.animationIndex` 12 as the
-  bench proof of the mirror.
+  (keep / adapt / drop) — **PartyLine: KEEP (2026-12-08)**, promoted to mode
+  10 `partyline` in the enumeration (panels only; a full-chain variant
+  sweeping wings too is an idea for later). The mirror itself is still to be
+  verified on hardware. Review proofs run from bench slot 13 upward.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
   Hue/speed/fade sliders from the web-form UI parity list stay.
@@ -525,11 +527,12 @@ power through the wings to reach the back panel.
 - [ ] Late-night flag dims strip (saveMode cap) and screen backlight
       (PWM night mode, ~15 % duty — implemented §8, bench verification pending)
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
-- [ ] layout_test (animationIndex 11) lights the regions in chain order:
+- [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
 - [x] layout_test verified on the costume (2026-12-07) — regions confirmed
-- [ ] 2D canvas proof: PartyLine (animationIndex 12) draws the same upright
-      sweeping line on the front AND back panels (mirror mode, §9.1)
+- [ ] PartyLine (mode 10) verified as mirrored: same upright sweep on front
+      AND back panels — verdict KEEP (2026-12-08), mirror check pending
+- [ ] Sparkle proof (animationIndex 13): twinkles on both panels (review)
 
 ## 11. References
 
