@@ -4,7 +4,7 @@ Migration plan for moving this project from the Wemos/NodeMCU ESP8266 setup to t
 **Heemol ESP32-S3 Entwicklungsboard mit 1,47 Zoll Touch-Screen (8 MB PSRAM / 16 MB Flash, 172×320)**
 and replacing the web UI with a touchscreen UI for the LED strip modes.
 
-**Status: planning. Nothing implemented yet.**
+**Status: Phases 1–5 implemented (bench checks §10 pending); Phase 6 next.**
 
 ---
 
@@ -342,10 +342,11 @@ Bench verification (2026-12-07, PoC confirmed working):
 
 **Bring-up lessons (2026-12-07):** the first PoC flash showed a dead screen;
 root cause was the LCD ribbon cable — it had been unplugged to solder the
-header feet and was re-seated badly. Diagnostics that pinned it down (kept in
-the repo until the PoC is verified):
+header feet and was re-seated badly. Diagnostics that pinned it down (the
+vendor control experiment was removed 2026-12-07, after the PoC was verified):
 
-* `src/vendor_lcd_test.cpp` + `[env:vendor_test]` — Waveshare's own display
+* `src/vendor_lcd_test.cpp` + `[env:vendor_test]` (removed 2026-12-07) —
+  Waveshare's own display
   bring-up (their demo code, verbatim, Arduino_GFX v1.5.9) as a control
   experiment: shows red text when panel, ribbon and routing are good.
 * Boot splash in `lcdSetup()`: mid-gray fill (invert-invariant, so it proves
@@ -364,13 +365,26 @@ full insertion, closed latch, pin-1 alignment, and solder splatter near the
 connector (the touch I²C runs through the same ribbon, so a bad seat kills
 screen AND touch together).
 
-## 8. Phase 5 — Integration
+## 8. Phase 5 — Integration ✅ code done (bench verification pending)
 
-1. Run animations in `loop()` as today; service the touch/LVGL task in parallel
-   (`delay(1000/fps)` timing already allows a few ms of UI work per frame; if LVGL needs
-   more, move rendering to a FreeRTOS task on the second core).
-2. Backlight pin (BL) — drive PWM for a "night mode" tied to the existing late-night flag.
-3. Optional battery/charger behavior later (BAT_ADC on GPIO12, ETA6098 charger).
+1. Touch/UI serviced in parallel with the animation loop — already satisfied by
+   the Phase 4 PoC: `ui.service()` is polled every ~2 ms inside the frame delay
+   (plain Arduino_GFX drawing, no LVGL, so no second-core FreeRTOS task was
+   needed; the heaviest UI redraw is `drawInfo()`, once per demo switch).
+2. **Backlight PWM night mode (implemented 2026-12-07):** `src/lcd.h` namespace
+   `backlight` drives GPIO46 (BL, active high — bench-verified polarity) with
+   LEDC channel 0 @ 20 kHz, 10-bit duty (0..1023). The `late` flag now dims
+   both outputs: the strip via `renderer.saveMode` (50 % cap, unchanged) and
+   the screen via `backlight::apply(is_late())` each frame, down to
+   `NIGHT_DUTY` = ~15 % of full — dimmed, not off, so the UI stays operable
+   after dark. Duty ramps `RAMP_STEP` per `loop()` call (~0.5 s crossfade at
+   30 fps); at boot the screen fades up from dark to the configured level
+   (soft power-on — `config.late` defaults true, so the costume boots dim).
+   Constants to tune on the bench: `NIGHT_DUTY`, `RAMP_STEP` in `lcd.h`.
+3. Battery/charger behavior stays deferred (BAT_ADC on GPIO12, ETA6098).
+
+Bench items still open (§10): settings sliders + demo/late toggles on
+hardware, late-night dimming of strip AND screen, VBUS-powered stability.
 
 ---
 
@@ -489,7 +503,8 @@ power through the wings to reach the back panel.
 - [ ] Touch selects animation; sliders change speed/fade/hue (cogwheel settings
       view: three sliders + special/demo/late checkboxes, global config)
 - [ ] Demo mode cycles animations from the touchscreen
-- [ ] Late-night flag dims strip (and backlight, if implemented)
+- [ ] Late-night flag dims strip (saveMode cap) and screen backlight
+      (PWM night mode, ~15 % duty — implemented §8, bench verification pending)
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 
 ## 11. References
