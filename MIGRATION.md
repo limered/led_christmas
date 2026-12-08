@@ -436,7 +436,15 @@ layout-agnostic in the meantime.
   verdict); heart sprite and block removed. Next review candidate: `Fire`,
   ported to the portrait canvas — flames burn up now (x = column, y = flame
   height), five columns, embers rising into the top rows; first of the
-  re-authoring tier. The mirror itself is still to be verified on hardware.
+  re-authoring tier. Fire bench feedback (2026-12-08): a little too tall →
+  flame tips now rows 1..4; it appeared GREEN — two candidates: the
+  special-mode hue wheel (fire follows `hueShiftColor` by design, and the
+  wheel drifts ~0.01/frame) or power-sag channel starvation; re-look with
+  special off and the new late default before the verdict. **icing (1D):
+  DROP (2026-12-08)** — a full-bright strip flood makes no sense on the
+  duck and was the reliable bug trigger; removed from the list (modes
+  shift: waves 8, partyline 9, runner_2d 10, ants 11). The mirror itself is
+  still to be verified on hardware.
   Review proofs run from the `bench_proof` slot in config.h
   (animation_count + 3), so they stop renumbering as keepers accumulate.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
@@ -542,7 +550,11 @@ power through the wings to reach the back panel.
       view: three sliders + special/demo/late checkboxes, global config)
 - [ ] Demo mode cycles animations from the touchscreen
 - [ ] Late-night flag dims strip (saveMode cap) and screen backlight
-      (PWM night mode, ~15 % duty — implemented §8, bench verification pending)
+      (PWM night mode, ~15 % duty — implemented §8; now also the DEFAULT
+      as power-glitch mitigation, 2026-12-08; bench verification pending)
+- [ ] Fire re-look (bench_proof slot): shorter flames (tips rows 1..4),
+      late default on; green appearance to be explained (special-mode hue
+      vs power sag)
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
@@ -572,6 +584,14 @@ right next to the arrows' zones, so small X jitter/drift while tapping or
 holding can cross into it and fire openSettings(). The settings view does
 not have this problem because it latches its zone per physical touch
 (settingsPressZone).
+
+**Bench evidence (2026-12-08):** the glitch correlates with strip power
+draw — it fires when the whole strip shows a bright color (user example:
+`icing`, now removed) and stops once the content dims. That supports an
+electrical trigger (rail sag coupling into the touch front-end / INT line)
+with the per-re-fire zone re-evaluation as the mechanism that turns a
+glitch into a settings-open. Mitigation while testing: the `late`
+save-mode cap is now the default (strip at 50 %). Root cause still open.
 
 Candidate fixes (small): latch the animation-view zone per physical touch
 (same mechanism as the settings view) and/or shrink the cog zone to the
