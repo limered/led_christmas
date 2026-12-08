@@ -457,9 +457,13 @@ layout-agnostic in the meantime.
   was the separate ember-UB bug above. **icing (1D):
   DROP (2026-12-08)** — a full-bright strip flood makes no sense on the
   duck and was the reliable bug trigger; removed from the list (modes
-  shift: waves 8, partyline 9, runner_2d 10, ants 11). The mirror itself is
-  still to be verified on hardware.
-  Review proofs run from the `bench_proof` slot in config.h
+  shift: waves 8, partyline 9, runner_2d 10, ants 11). **Fire: KEEP
+  (2026-12-08)** after two tuning rounds (shorter flames, deeper orange
+  ramp, jagged tongues) — promoted to mode 12 `fire`. Next review
+  candidate: `RainOnMe`, ported to the portrait canvas — drops fall DOWN
+  (one per column, y marching 9 → 0, respawning at the top; one random
+  drop steps per frame). The mirror itself is still to be verified on
+  hardware. Review proofs run from the `bench_proof` slot in config.h
   (animation_count + 3), so they stop renumbering as keepers accumulate.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
@@ -566,8 +570,8 @@ power through the wings to reach the back panel.
 - [ ] Late-night flag dims strip (saveMode cap) and screen backlight
       (PWM night mode, ~15 % duty — implemented §8; now also the DEFAULT
       as power-glitch mitigation, 2026-12-08; bench verification pending)
-- [ ] Fire re-look (bench_proof slot): shorter flames + orange ramp (45)
-      + jagged tongues; final verdict pending
+- [x] Fire: KEEP (2026-12-08) after two tuning rounds — mode 12 `fire`
+- [ ] Rain proof (bench_proof slot): drops fall down both panels (review)
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
