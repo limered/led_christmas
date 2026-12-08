@@ -227,23 +227,27 @@ void Ants(Renderer *renderer)
 //////////////////////////
 // Rain
 //////////////////////////
-uint8_t rainXs[] = {25, 25, 25, 25, 25, 25, 25, 25};
+// Rain — ported 2026-12-08 to the 5x10 mirrored canvas: drops fall DOWN
+// now (one per column, y marching 9 -> 0, respawning at the top). Same
+// idea otherwise: one random drop steps per frame, so columns fall at
+// independent random speeds. 10 = off-panel sentinel.
+uint8_t rainYs[layout::PANEL_W] = {10, 10, 10, 10, 10};
 
 void RainOnMe(Renderer *renderer)
 {
-  uint8_t p = random(8);
-  rainXs[p] = rainXs[p] - 1 < 0 ? 25 : rainXs[p] - 1;
+  uint8_t p = random(renderer->frameWidth);
+  rainYs[p] = rainYs[p] - 1 < 0 ? 10 : rainYs[p] - 1;
   HslColor col(white);
-  for (size_t i = 0; i < 8; i++)
+  for (uint8_t i = 0; i < renderer->frameWidth; i++)
   {
-    if (rainXs[i] < 25 && rainXs[i] > -1)
+    if (rainYs[i] < 10)
     {
       if (useHsl)
       {
         col = HslColor(hueShiftColor);
         col.H += i / 50.0f;
       }
-      renderer->setPixel(rainXs[i], i, col);
+      renderer->setPixel(i, rainYs[i], col);
     }
   }
 }

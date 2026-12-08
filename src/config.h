@@ -14,7 +14,7 @@ struct Config
   bool useHsl = false;           // "Special Mode" checkbox (old default "usehsl_" -> off)
   bool demo = false;             // TEMP bench: keep the 2D proof stable (revert via git checkout)
   bool late = true;              // save-mode cap ON by default — mitigation for the power glitch (§10)
-  uint8_t animationIndex = 15;   // TEMP bench: fire review proof (revert via git checkout)
+  uint8_t animationIndex = 16;   // TEMP bench: rain review proof (revert via git checkout)
 };
 
 Config config; // single definition (header-only project: main.cpp is the only TU)
@@ -32,8 +32,9 @@ const char *animation_names[] = {
     "waves",
     "partyline",
     "runner_2d",
-    "ants"};
-const uint8_t animation_count = 12;
+    "ants",
+    "fire"};
+const uint8_t animation_count = 13;
 
 // Bench slots sit above the enumeration (UI and demo never pick them);
 // derived from animation_count so keepers joining the list don't renumber

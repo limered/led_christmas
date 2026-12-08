@@ -82,14 +82,17 @@ void loop()
   case 11: // 2D: ants — kept 2026-12-08, spans both panels (setSpan)
     Ants(&renderer);
     break;
+  case 12: // 2D: fire — kept 2026-12-08, mirrored canvas (tuned: orange ramp, tongues)
+    Fire(&renderer);
+    break;
   case bench_full_white: // bench: full-white draw test
     full_white_test(&renderer);
     break;
   case bench_layout_test: // bench: layout check
     layout_test(&renderer);
     break;
-  case bench_proof: // bench proof: fire candidate, ported to portrait (review pending)
-    Fire(&renderer);
+  case bench_proof: // bench proof: rain candidate, ported to portrait (review pending)
+    RainOnMe(&renderer);
     break;
   default:
     // renderer.clear(red);
