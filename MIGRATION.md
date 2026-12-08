@@ -493,8 +493,15 @@ layout-agnostic in the meantime.
   `mandala` (a nicer name). Next review candidate: `Tunnel`, ported to the
   portrait canvas — the zooming cross keeps its sprite and phase math; only
   the center moves to (2,5), so the vertical arms span the full panel
-  height while the horizontal arms clip at the 5-wide edges. The mirror
-  itself is still to be verified on hardware. Review proofs run from the
+  height while the horizontal arms clip at the 5-wide edges. **Tunnel: KEEP
+  (2026-12-08)** — "not the best, but ok" (user) — promoted to mode 20
+  `tunnel`. **BmLogo: DROP (2026-12-08)** — a BMW emblem makes no sense on
+  a goose (user verdict, unbenched); sprite and function removed. Next
+  review candidate: `Tannenbaum`, re-authored for 5x10 — a layered fir
+  with a trunk plus two light strings drawn together (the old tree/lights
+  split produced one static image anyway; the 10-wide sprite was redone as
+  a 27-px fir with all light dots on tree pixels). The mirror itself is
+  still to be verified on hardware. Review proofs run from the
   `bench_proof` slot in config.h (animation_count + 3), so they stop
   renumbering as keepers accumulate. Review proofs run from the `bench_proof` slot in config.h
   (animation_count + 3), so they stop renumbering as keepers accumulate.
@@ -611,7 +618,10 @@ power through the wings to reach the back panel.
 - [x] LineRace: KEEP (2026-12-08) — mode 17 `line_race`, portrait port
 - [x] ColorWheel: KEEP (2026-12-08) — mode 18 `color_wheel`, portrait port
 - [x] Circle: KEEP (2026-12-08) — renamed to mode 19 `mandala`, portrait port
-- [ ] Tunnel proof (bench_proof slot): zooming cross on both panels (review)
+- [x] Tunnel: KEEP (2026-12-08) — mode 20 `tunnel` ("not the best, but ok")
+- [x] BmLogo: DROP (2026-12-08) — user verdict, unbenched
+- [ ] Tannenbaum proof (bench_proof slot): re-authored fir + lights on
+      both panels (review)
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
