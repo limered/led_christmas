@@ -85,14 +85,17 @@ void loop()
   case 12: // 2D: fire — kept 2026-12-08, mirrored canvas (tuned: orange ramp, tongues)
     Fire(&renderer);
     break;
+  case 13: // 2D: rain — kept 2026-12-08, mirrored canvas (portrait port)
+    RainOnMe(&renderer);
+    break;
   case bench_full_white: // bench: full-white draw test
     full_white_test(&renderer);
     break;
   case bench_layout_test: // bench: layout check
     layout_test(&renderer);
     break;
-  case bench_proof: // bench proof: rain candidate, ported to portrait (review pending)
-    RainOnMe(&renderer);
+  case bench_proof: // bench proof: firework candidate, portrait port (review pending)
+    Firework(&renderer);
     break;
   default:
     // renderer.clear(red);

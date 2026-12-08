@@ -255,6 +255,9 @@ void RainOnMe(Renderer *renderer)
 
 ////////////////////////
 // Feuerwerk
+// Feuerwerk — ported 2026-12-08 to the portrait canvas: the projectile
+// launches UP from a random bottom column and explodes into the expanding
+// ring; the radius-2 sprite already fits the 5-wide panel untouched.
 ////////////////////////
 
 Coord firework_circle[] = {
@@ -281,9 +284,9 @@ float fire_animation_delta;
 void GoToMode0()
 {
   mode = 0;
-  firework_coord.x = 0;
-  firework_coord.y = random(8);
-  trail_duration = random(16) + long(4);
+  firework_coord.x = random(layout::PANEL_W); // launch column
+  firework_coord.y = 0;
+  trail_duration = random(7) + 2; // explode between rows 2..8
   nextColor();
 }
 
@@ -309,11 +312,12 @@ void GoToMode1()
 void Firework(Renderer *renderer)
 {
   if(mode == 0){
-    int newX = (firework_coord.x + 1) > 24 ? 0 : firework_coord.x + 1;
-    firework_coord.x = newX;
+    // rise from the launch column: y marches up, explode at trail_duration
+    int newY = (firework_coord.y + 1) > 9 ? 0 : firework_coord.y + 1;
+    firework_coord.y = newY;
 
     renderer->setPixel(firework_coord.x, firework_coord.y, white);
-    if(newX >= trail_duration){
+    if(newY >= trail_duration){
       GoToMode1();
     }
   }else if (mode == 1)
