@@ -466,8 +466,15 @@ layout-agnostic in the meantime.
   `rain`. Next review candidate: `Firework`, ported to the portrait canvas
   — the projectile launches UP from a random bottom column and explodes
   into the expanding ring; the radius-2 sprite already fits the 5-wide
-  panel untouched. The mirror itself is still to be verified on hardware.
-  Review proofs run from the `bench_proof` slot in config.h
+  panel untouched. **Firework: KEEP (2026-12-08)** — user moved it to the
+  span canvas (`setSpan`/`drawSpan`, `layout::SPAN_W` added): launches and
+  rings happen on ONE panel — front or back by random — instead of
+  mirroring; promoted to mode 14 `firework`. Next review candidate:
+  `Stacker`, ported to the portrait canvas — rows stack UP from the bottom
+  while the piece falls from the top row and locks in on contact (its own
+  5-wide `stackPiece`; `horizontalLine` stays for the unported
+  LinearWaves/LineRace). The mirror itself is still to be verified on
+  hardware. Review proofs run from the `bench_proof` slot in config.h
   (animation_count + 3), so they stop renumbering as keepers accumulate.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
@@ -576,8 +583,9 @@ power through the wings to reach the back panel.
       as power-glitch mitigation, 2026-12-08; bench verification pending)
 - [x] Fire: KEEP (2026-12-08) after two tuning rounds — mode 12 `fire`
 - [x] Rain: KEEP (2026-12-08) — mode 13 `rain`, portrait port praised
-- [ ] Firework proof (bench_proof slot): upward launches + expanding ring
-      on both panels (review)
+- [x] Firework: KEEP (2026-12-08) — moved to the span canvas, mode 14 `firework`
+- [ ] Stacker proof (bench_proof slot): rows stack up, piece falls from the
+      top on both panels (review)
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
