@@ -247,7 +247,12 @@ boot + serial output confirmed over USB CDC, animation loop running without pani
   both-ends injection is mandatory for white/near-white content; the color gradient
   doubles as a voltage map (white ≈ 5 V, yellow ≈ 3.5 V, orange ≈ 3.3 V).
 * Board 5 V → header VBUS pin; board GND ↔ strip supply GND.
-* Smoke test: flash `runner` animation, confirm colors/order (GRB feature is already correct).
+  * Smoke test: flash `runner` animation, confirm colors/order (GRB feature
+  was already correct **on the old 45 px rig** — the 200 px costume strip
+  turned out to be RGB wire order: red/green displayed swapped, found
+  2026-12-08 via the fire experiment; `NeoRgbFeature` set in renderer.h.
+  Palette-cycling animations masked the swap — red↔green and magenta↔cyan
+  trade places seamlessly — only a pinned known color unmasked it).
 
 ## 7. Phase 4 — Display + touch layer (new code)
 
@@ -444,9 +449,12 @@ layout-agnostic in the meantime.
   only once, so r/g/b leave [0,1] and the uint8_t casts are undefined
   behavior — arbitrary colors, in practice black (→ "no sparks"). Latent
   in the original library too (same calibration for sub-row-10 sparks).
-  Embers now reuse the flame's hue ramp. Flames verified red-orange against
-  the library source; if they still read green on the re-look, next step is
-  a serial dump of one frame's computed colors. **icing (1D):
+  Embers now reuse the flame's hue ramp. **The green flames' actual root
+  cause (2026-12-08, user experiment): the strip's wire order** — code-green
+  rendered red and vice versa; the costume strip batch takes RGB on the
+  wire, not the WS2812-standard GRB the old rig used. `NeoRgbFeature` set;
+  every palette-cycling animation had masked the swap. The "no sparks" part
+  was the separate ember-UB bug above. **icing (1D):
   DROP (2026-12-08)** — a full-bright strip flood makes no sense on the
   duck and was the reliable bug trigger; removed from the list (modes
   shift: waves 8, partyline 9, runner_2d 10, ants 11). The mirror itself is
@@ -558,8 +566,8 @@ power through the wings to reach the back panel.
 - [ ] Late-night flag dims strip (saveMode cap) and screen backlight
       (PWM night mode, ~15 % duty — implemented §8; now also the DEFAULT
       as power-glitch mitigation, 2026-12-08; bench verification pending)
-- [ ] Fire re-look (bench_proof slot): shorter flames (tips rows 1..4) +
-      ember hue underflow fixed; flame color verdict pending
+- [ ] Fire re-look (bench_proof slot): shorter flames (tips rows 1..4),
+      ember hue fix + RGB wire order (fire shows red now); verdict pending
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
