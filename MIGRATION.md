@@ -489,9 +489,14 @@ layout-agnostic in the meantime.
   the panel middle (user, 2026-12-08). Next review candidate: `Circle`, ported to the
   portrait canvas — the two rotating three-fold candy mandala keeps its
   shape; only the center moves to the panel middle (horizontal wings clip
-  at the 5-wide edges). The mirror itself is still to be verified on
-  hardware. Review proofs run from the `bench_proof` slot in config.h
-  (animation_count + 3), so they stop renumbering as keepers accumulate. Review proofs run from the `bench_proof` slot in config.h
+  at the 5-wide edges). **Circle: KEEP (2026-12-08)** — renamed to mode 19
+  `mandala` (a nicer name). Next review candidate: `Tunnel`, ported to the
+  portrait canvas — the zooming cross keeps its sprite and phase math; only
+  the center moves to (2,5), so the vertical arms span the full panel
+  height while the horizontal arms clip at the 5-wide edges. The mirror
+  itself is still to be verified on hardware. Review proofs run from the
+  `bench_proof` slot in config.h (animation_count + 3), so they stop
+  renumbering as keepers accumulate. Review proofs run from the `bench_proof` slot in config.h
   (animation_count + 3), so they stop renumbering as keepers accumulate.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
@@ -605,8 +610,8 @@ power through the wings to reach the back panel.
 - [x] LinearWaves: KEEP (2026-12-08) — mode 16 `linear_waves`, portrait port
 - [x] LineRace: KEEP (2026-12-08) — mode 17 `line_race`, portrait port
 - [x] ColorWheel: KEEP (2026-12-08) — mode 18 `color_wheel`, portrait port
-- [ ] Circle proof (bench_proof slot): candy mandala spinning on both
-      panels (review)
+- [x] Circle: KEEP (2026-12-08) — renamed to mode 19 `mandala`, portrait port
+- [ ] Tunnel proof (bench_proof slot): zooming cross on both panels (review)
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
