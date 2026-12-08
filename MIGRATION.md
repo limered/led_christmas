@@ -532,8 +532,10 @@ the chain 0 → 199, phase two erases it 0 → 199 again, sweep color changing
 at each phase switch; the gingerbread zone loader (empty leg zones, dead
 offsets) is gone together with its zone table. Tuning (2026-12-09): the
 color changes only when the suit EMPTIES — the fully-lit erasing phase
-keeps the fill's color. Still open: sparkler,
-breather, moving_dot, conway, waves (runner_multi kept earlier).
+keeps the fill's color. **The 1D review is complete (2026-12-09):** all
+remaining modes keep their slots — runner_front_to_back, sparkler,
+breather, moving_dot, conway, waves (runner_multi was kept earlier after
+its region adaptation). Both animation reviews are now closed.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
   Hue/speed/fade sliders from the web-form UI parity list stay.
@@ -653,9 +655,8 @@ power through the wings to reach the back panel.
 - [x] Star: KEEP (2026-12-08) — user flipbook rewrite, mode 22 `star`
 - [x] BigHeart: KEEP (2026-12-09) — user center-pulse rewrite, mode 23
       `heart`; 2D library review COMPLETE (15 kept / 3 dropped)
-- [ ] 1D review: go through modes 0..7 one by one — keep/adapt/drop
-      (runner dropped, loading adapted to the full-suit sweep, runner_multi
-      kept; open: sparkler, breather, moving_dot, conway, waves)
+- [x] 1D review complete (2026-12-09): runner dropped, loading rewritten
+      as the full-suit sweep, all others keep their slots
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
