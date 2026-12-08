@@ -453,7 +453,7 @@ void Fire(Renderer *renderer)
   // randomize flame heights and draw (x = column, y = flame height)
   for (uint8_t i = 0; i < renderer->frameWidth; i++)
   {
-    firePositions[i] = random(5) + 2; // flame tip: rows 2..6 of 10
+    firePositions[i] = random(4) + 1; // flame tip: rows 1..4 of 10
     for (uint8_t j = 0; j <= firePositions[i]; j++)
     {
       HslColor color = HslColor(red);
