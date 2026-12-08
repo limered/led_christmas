@@ -103,14 +103,17 @@ void loop()
   case 18: // 2D: color_wheel — kept 2026-12-08, mirrored canvas (portrait port)
     ColorWheel(&renderer);
     break;
+  case 19: // 2D: mandala — kept 2026-12-08, renamed from Circle (portrait port)
+    Circle(&renderer);
+    break;
   case bench_full_white: // bench: full-white draw test
     full_white_test(&renderer);
     break;
   case bench_layout_test: // bench: layout check
     layout_test(&renderer);
     break;
-  case bench_proof: // bench proof: circle candidate, portrait port (review pending)
-    Circle(&renderer);
+  case bench_proof: // bench proof: tunnel candidate, portrait port (review pending)
+    Tunnel(&renderer);
     break;
   default:
     // renderer.clear(red);

@@ -836,7 +836,10 @@ void Circle(Renderer *renderer)
 
 
 ///////////////////////
-// Tunnel
+// Tunnel — ported 2026-12-08 to the portrait canvas: the zooming cross keeps
+// its sprite and phase math; only the center moves to (2,5), so the vertical
+// arms span the full panel height while the horizontal arms clip at the
+// 5-wide edges.
 ///////////////////////
 
 Coord tunnel[] = {Coord(-5, 4), Coord(-4, 4), Coord(-3, 4), Coord(-2, 4), Coord(-1, 4), Coord(0, 4),
@@ -846,7 +849,7 @@ Coord tunnel[] = {Coord(-5, 4), Coord(-4, 4), Coord(-3, 4), Coord(-2, 4), Coord(
 
 void Tunnel(Renderer *renderer)
 {
-  float cx = 5.0f;
+  float cx = 2.0f;
   float cy = 5.0f;
   float theta = ((renderer->framesSinceStart % 30) / 30.0f);
   float s = theta * theta;
