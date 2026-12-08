@@ -582,7 +582,7 @@ void Star(Renderer *renderer) {
                         : floor(s) <= 2.0 ? small_star_2
                                           : small_star;
   for (uint8_t i = 0; i < starSize; i++) {
-    auto x = current_star[i].x * min(s, 1.0f);
+    auto x = current_star[i].x;
     auto y = current_star[i].y;
     auto star_col = RgbColor(yellow);
     star_col.R = intensity[i] * 255;
@@ -598,23 +598,29 @@ void Star(Renderer *renderer) {
 // Big Heart — ported 2026-12-08 in the star's flipbook style (user: no
 // float scaling on the small screen): two discrete heart sprites beat
 // with the sin phase — small and full, red, centered on the panel.
-Coord heart_small[] = {Coord(2, 0), Coord(1, 1), Coord(2, 1), Coord(3, 1),
-                       Coord(1, 2), Coord(3, 2)};
-Coord heart_full[] = {Coord(2, 0),
-                      Coord(1, 1), Coord(2, 1), Coord(3, 1),
-                      Coord(0, 2), Coord(1, 2), Coord(2, 2), Coord(3, 2),
-                      Coord(4, 2),
-                      Coord(0, 3), Coord(1, 3), Coord(2, 3), Coord(3, 3),
-                      Coord(4, 3),
-                      Coord(1, 4), Coord(3, 4)};
+Coord heart_pos = Coord(2, 7);
+
+Coord dot[] = {Coord(0, 0)};
+
+Coord heart_small[] = {Coord(0, 0), Coord(1, 0),  Coord(-1, 0),
+                       Coord(1, 1), Coord(-1, 1), Coord(0, -1)};
+
+Coord heart_full[] = {Coord(-1, 2),  Coord(1, 2),  Coord(-2, 1), Coord(-1, 1),
+                      Coord(0, 1),   Coord(1, 1),  Coord(2, 1),  Coord(-2, 0),
+                      Coord(-1, 0),  Coord(0, 0),  Coord(1, 0),  Coord(2, 0),
+                      Coord(-1, -1), Coord(0, -1), Coord(1, -1), Coord(0, -2)};
 const uint8_t heartFullSize = sizeof(heart_full) / sizeof(heart_full[0]);
 
 void BigHeart(Renderer *renderer) {
-  float s = abs(sinf(renderer->framesSinceStart / 13.0f) * 2.0f);
-  Coord *heart = floor(s) <= 1.0 ? heart_small : heart_full;
-  uint8_t n = floor(s) <= 1.0 ? 5 : heartFullSize;
+  float s = floor(abs(sinf(renderer->framesSinceStart / 13.0f) * 5.0f));
+
+  Coord *heart = s <= 1.0   ? dot
+                 : s <= 2.0 ? dot
+                 : s <= 3.0 ? heart_small
+                            : heart_full;
+  uint8_t n = s <= 1.0 ? 0 : s <= 2.0 ? 1 : s <= 3.0 ? 6 : heartFullSize;
   for (uint8_t i = 0; i < n; i++)
-    renderer->setPixel(heart[i].x, heart[i].y + 3, red);
+    renderer->setPixel(heart[i].x + heart_pos.x, heart[i].y + heart_pos.y, red);
 }
 
 ////////////////////////////

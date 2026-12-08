@@ -12,9 +12,9 @@ struct Config
   float fade = 0.5f;             // clearDegradation 0.0..0.9
   float hueShiftSpeed = 0.01f;   // hue speed 0.0..0.6
   bool useHsl = false;           // "Special Mode" checkbox (old default "usehsl_" -> off)
-  bool demo = false;             // TEMP bench: keep the 2D proof stable (revert via git checkout)
+  bool demo = true;              // "Demo Mode" on (old web-form default)
   bool late = true;              // save-mode cap ON by default — mitigation for the power glitch (§10)
-  uint8_t animationIndex = 26;   // TEMP bench: big heart review proof (revert via git checkout)
+  uint8_t animationIndex = 1;    // start mode: runner_front_to_back (user: rotation starts on 1)
 };
 
 Config config; // single definition (header-only project: main.cpp is the only TU)

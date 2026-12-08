@@ -115,14 +115,16 @@ void loop()
   case 22: // 2D: star — kept 2026-12-08, user's three-sprite flipbook
     Star(&renderer);
     break;
+  case 23: // 2D: heart — kept 2026-12-09, user's center-pulse rewrite
+    BigHeart(&renderer);
+    break;
   case bench_full_white: // bench: full-white draw test
     full_white_test(&renderer);
     break;
   case bench_layout_test: // bench: layout check
     layout_test(&renderer);
     break;
-  case bench_proof: // bench proof: big heart candidate, flipbook port (review pending)
-    BigHeart(&renderer);
+  case bench_proof: // slot free — 2D review complete; next proofs go here
     break;
   default:
     // renderer.clear(red);
