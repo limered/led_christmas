@@ -479,11 +479,18 @@ layout-agnostic in the meantime.
   dark band sweeping DOWN; the wall flashes fully lit when the band exits,
   then the band re-enters at the top, wall color drifting to the hue wheel
   after a few sweeps. **LinearWaves: KEEP (2026-12-08)** — promoted to mode
-  16 `linear_waves`. Next review candidate: `LineRace`, ported to the
-  portrait canvas — five palette-colored comets racing DOWN their 10-row
-  tracks at random speeds, tails trailing above the falling heads (the
-  `ColorWheel` port is also staged in the library, wired next round). The
-  mirror itself is still to be verified on hardware. Review proofs run from the `bench_proof` slot in config.h
+  16 `linear_waves`. **LineRace: KEEP (2026-12-08)** — promoted to mode 17
+  `line_race`; five palette-colored comets racing DOWN their 10-row tracks
+  at random speeds, tails trailing above the falling heads. **ColorWheel:
+  KEEP (2026-12-08)** — promoted to mode 18 `color_wheel`; five rotating
+  rays from the panel center, rays shortened to fit the 5-wide panel (the
+  port also fixes the original's draw(wheelLine, 13, ...) reading one
+  entry past its array). Next review candidate: `Circle`, ported to the
+  portrait canvas — the two rotating three-fold candy mandala keeps its
+  shape; only the center moves to the panel middle (horizontal wings clip
+  at the 5-wide edges). The mirror itself is still to be verified on
+  hardware. Review proofs run from the `bench_proof` slot in config.h
+  (animation_count + 3), so they stop renumbering as keepers accumulate. Review proofs run from the `bench_proof` slot in config.h
   (animation_count + 3), so they stop renumbering as keepers accumulate.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
@@ -595,8 +602,10 @@ power through the wings to reach the back panel.
 - [x] Firework: KEEP (2026-12-08) — moved to the span canvas, mode 14 `firework`
 - [x] Stacker: KEEP (2026-12-08) — mode 15 `stacker`, portrait port
 - [x] LinearWaves: KEEP (2026-12-08) — mode 16 `linear_waves`, portrait port
-- [ ] LineRace proof (bench_proof slot): comet racers falling both panels
-      (review); ColorWheel port staged
+- [x] LineRace: KEEP (2026-12-08) — mode 17 `line_race`, portrait port
+- [x] ColorWheel: KEEP (2026-12-08) — mode 18 `color_wheel`, portrait port
+- [ ] Circle proof (bench_proof slot): candy mandala spinning on both
+      panels (review)
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
