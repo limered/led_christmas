@@ -484,7 +484,7 @@ void Fire(Renderer *renderer)
     if (sparkPositions[i] == 0)
       continue;
     auto color = HslColor(red);
-    color.H = baseHue + (((hueDelta - 5) * (1.0 - ((sparkPositions[i] - 10) / 14.0))) / 360.0);
+    color.H = baseHue + ((hueDelta * (sparkPositions[i] / 10.0)) / 360.0); // same ramp as the flames — the old (pos-10)/14 calibration underflowed size_t below row 10
     renderer->setPixel(i, sparkPositions[i], color);
     if (random(5) == 1)
     {
