@@ -551,6 +551,27 @@ power through the wings to reach the back panel.
 - [x] runner_multi adapted to regions (mode 7): one dot per region, whole
       costume lit — confirmed on the bench, KEEP (2026-12-08)
 
+### Known bug: spurious settings opens from arrow presses (logged 2026-12-08, unfixed)
+
+After several ◀/▶ presses — and during long holds on an arrow — the UI opens
+the settings view although the cog button was not pressed. Returning via
+"back" works, but further presses keep glitching into settings until the
+behavior stops by itself.
+
+Likely mechanism (ui.h): the animation view re-evaluates the button zone on
+EVERY press edge, and the AXS5106L re-fires INT in bursts while a finger
+stays down — each burst re-arms a "fresh press" and re-reads X. The cog hit
+zone (58..115) swallows the inter-button gaps (54..61, 112..119) and sits
+right next to the arrows' zones, so small X jitter/drift while tapping or
+holding can cross into it and fire openSettings(). The settings view does
+not have this problem because it latches its zone per physical touch
+(settingsPressZone).
+
+Candidate fixes (small): latch the animation-view zone per physical touch
+(same mechanism as the settings view) and/or shrink the cog zone to the
+actual button (62..111) with dead gaps. Logged for now — fix after the
+review round or on request.
+
 ## 11. References
 
 * Waveshare ESP32-S3-Touch-LCD-1.47 wiki + schematic (`files.waveshare.com`)
