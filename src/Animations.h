@@ -438,54 +438,59 @@ void LinearWaves(Renderer *renderer){
 // Fire
 ////////////////////////////////
 
-size_t firePositions[] = {0, 0, 0, 0, 0, 0, 0, 0};
-size_t sparkPositions[] = {0, 0, 0, 0, 0, 0, 0, 0};
+// Fire — ported 2026-12-08 to the 5x10 mirrored canvas: flames burn UP now
+// (x = column, y = flame height), canvas-wide column count, sparks capped
+// at the panel top. Composition: flames fill the lower rows, embers rise
+// into the top rows.
+size_t firePositions[layout::PANEL_W] = {0};
+size_t sparkPositions[layout::PANEL_W] = {0};
 
-void Fire(Renderer *renderer){
+void Fire(Renderer *renderer)
+{
   float baseHue = useHsl ? hueShiftColor.H : 0.0;
   float hueDelta = useHsl ? 90.0 : 15.0;
-  // randomize fire positions
-  for (size_t i = 0; i < 8; i++)
-  {
-    firePositions[i] = random(7) + 3;
 
-    for (size_t j = 0; j <= firePositions[i]; j++){
+  // randomize flame heights and draw (x = column, y = flame height)
+  for (uint8_t i = 0; i < renderer->frameWidth; i++)
+  {
+    firePositions[i] = random(5) + 2; // flame tip: rows 2..6 of 10
+    for (uint8_t j = 0; j <= firePositions[i]; j++)
+    {
       HslColor color = HslColor(red);
       color.H = baseHue + ((hueDelta * (j / 10.0)) / 360.0);
-
-      renderer->setPixel(j, i, color);
+      renderer->setPixel(i, j, color);
     }
   }
 
-  // add sparks
-  if(random(20) == 1){
-    size_t max = 0;
-    size_t coord = 0;
-    for (size_t i = 0; i < 8; i++){
-      if(firePositions[i] > max){
-        max = firePositions[i];
+  // add sparks above the tallest flame
+  if (random(20) == 1)
+  {
+    uint8_t maxHeight = 0;
+    uint8_t coord = 0;
+    for (uint8_t i = 0; i < renderer->frameWidth; i++)
+    {
+      if (firePositions[i] > maxHeight)
+      {
+        maxHeight = firePositions[i];
         coord = i;
       }
     }
-    sparkPositions[coord] = max+1;
+    sparkPositions[coord] = maxHeight + 1;
   }
 
-  // render sparks
-  for (size_t i = 0; i < 8; i++)
+  // render rising sparks
+  for (uint8_t i = 0; i < renderer->frameWidth; i++)
   {
-    if(sparkPositions[i] <= 0){
+    if (sparkPositions[i] == 0)
       continue;
-    }
-
     auto color = HslColor(red);
     color.H = baseHue + (((hueDelta - 5) * (1.0 - ((sparkPositions[i] - 10) / 14.0))) / 360.0);
-    renderer->setPixel(sparkPositions[i], i, color);
-
-    if(random(5) == 1){
+    renderer->setPixel(i, sparkPositions[i], color);
+    if (random(5) == 1)
+    {
       sparkPositions[i]++;
-      if(random(15) == 1 || sparkPositions[i] > 24){
+      if (random(15) == 1 || sparkPositions[i] >= renderer->frameHeight)
         sparkPositions[i] = 0;
-      }
     }
   }
 }
@@ -625,67 +630,10 @@ void TannenbaumLights(Renderer *renderer)
   renderer->draw(lights2, 8, Coord(0, 0), line2Col);
 }
 
-///////////////////////////
-// Heart
-///////////////////////////
-Coord heart[] = {Coord(2, 0),
-                 Coord(1, 1), Coord(2, 1), Coord(3, 1),
-                 Coord(0, 2), Coord(1, 2), Coord(2, 2), Coord(3, 2), Coord(4, 2),
-                 Coord(0, 3), Coord(1, 3), Coord(2, 3), Coord(3, 3), Coord(4, 3),
-                 Coord(1, 4), Coord(3, 4)};
-
-///////////////////////////
-// HslBlock
-//////////////////////////
-
-float blockX = 1.0f;
-float blockY = 3.0f;
-float dirX = 0.3f;
-float dirY = 0.12f;
-uint8_t blockSize = 2;
-
-void HslBlock(Renderer *renderer)
-{
-  if (useHsl)
-  {
-    blockSize = 2;
-    for (size_t x = 0; x < blockSize; x++)
-    {
-      for (size_t y = 0; y < blockSize; y++)
-      {
-        renderer->setPixel(x + blockX, y + blockY, hueShiftColor);
-      }
-    }
-  }
-  else
-  {
-    blockSize = 5;
-    renderer->draw(heart, 16, Coord(blockX, blockY), red);
-  }
-  // animate
-  if (blockX + blockSize > renderer->frameWidth)
-  {
-    dirX *= -1;
-    blockX = renderer->frameWidth - blockSize - 1;
-  }
-  if (blockY + blockSize > renderer->frameHeight)
-  {
-    dirY *= -1;
-    blockY = renderer->frameHeight - blockSize - 1;
-  }
-  if (blockX <= 0)
-  {
-    dirX *= -1;
-    blockX = 0;
-  }
-  if (blockY <= 0)
-  {
-    dirY *= -1;
-    blockY = 0;
-  }
-  blockX += dirX;
-  blockY += dirY;
-}
+/////////////////////////
+// Heart + HslBlock — dropped 2026-12-08 (review): the heart sprite reads
+// odd at 5 px width and the bouncing movement earns nothing — user verdict.
+/////////////////////////
 
 
 

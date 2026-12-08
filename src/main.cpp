@@ -91,8 +91,8 @@ void loop()
   case bench_layout_test: // bench: layout check
     layout_test(&renderer);
     break;
-  case bench_proof: // bench proof: hslblock candidate (review pending)
-    HslBlock(&renderer);
+  case bench_proof: // bench proof: fire candidate, ported to portrait (review pending)
+    Fire(&renderer);
     break;
   default:
     // renderer.clear(red);
