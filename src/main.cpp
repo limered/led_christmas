@@ -91,14 +91,17 @@ void loop()
   case 14: // 2D: firework — kept 2026-12-08, span canvas (launches either panel)
     Firework(&renderer);
     break;
+  case 15: // 2D: stacker — kept 2026-12-08, mirrored canvas (portrait port)
+    Stacker(&renderer);
+    break;
   case bench_full_white: // bench: full-white draw test
     full_white_test(&renderer);
     break;
   case bench_layout_test: // bench: layout check
     layout_test(&renderer);
     break;
-  case bench_proof: // bench proof: stacker candidate, portrait port (review pending)
-    Stacker(&renderer);
+  case bench_proof: // bench proof: linear waves candidate, portrait port (review pending)
+    LinearWaves(&renderer);
     break;
   default:
     // renderer.clear(red);

@@ -8,13 +8,13 @@
 
 struct Config
 {
-  uint8_t speed = 60;            // fps 10..120 (old default string "60")
-  float fade = 0.7f;             // clearDegradation 0.0..0.9
+  uint8_t speed = 30;            // fps 10..120 (old default string "60")
+  float fade = 0.5f;             // clearDegradation 0.0..0.9
   float hueShiftSpeed = 0.01f;   // hue speed 0.0..0.6
   bool useHsl = false;           // "Special Mode" checkbox (old default "usehsl_" -> off)
   bool demo = false;             // TEMP bench: keep the 2D proof stable (revert via git checkout)
   bool late = true;              // save-mode cap ON by default — mitigation for the power glitch (§10)
-  uint8_t animationIndex = 17;   // TEMP bench: firework review proof (revert via git checkout)
+  uint8_t animationIndex = 19;   // TEMP bench: linear waves review proof (revert via git checkout)
 };
 
 Config config; // single definition (header-only project: main.cpp is the only TU)
@@ -34,8 +34,10 @@ const char *animation_names[] = {
     "runner_2d",
     "ants",
     "fire",
-    "rain"};
-const uint8_t animation_count = 14;
+    "rain",
+    "firework",
+    "stacker"};
+const uint8_t animation_count = 16;
 
 // Bench slots sit above the enumeration (UI and demo never pick them);
 // derived from animation_count so keepers joining the list don't renumber

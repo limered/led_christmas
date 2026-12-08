@@ -425,27 +425,38 @@ void Stacker(Renderer *renderer)
 // Linear Waves
 ////////////////////////////////
 
-float waveCoord = 0;
+// Linear Waves — ported 2026-12-08 to the portrait canvas: a wall of
+// full-width rows (stackPiece) with a dark band sweeping DOWN, instead
+// of vertical lines with a gap sweeping right. Same rhythm otherwise:
+// the wall goes fully lit briefly when the band exits at the bottom,
+// then the band re-enters at the top; the wall color drifts to the hue
+// wheel after a few sweeps.
+
+float waveCoord = 13;
 size_t waveColorCounter = 0;
 HslColor currentWaveColor = blue;
 
-void LinearWaves(Renderer *renderer){
-  for (size_t i = 0; i < 25; i++)
+void LinearWaves(Renderer *renderer)
+{
+  for (uint8_t i = 0; i < renderer->frameHeight; i++)
   {
     auto color = useHsl ? hueShiftColor : currentWaveColor;
     int absolute = int(waveCoord - i);
-    if(absolute <= 4 && absolute >= 0){
+    if (absolute <= 4 && absolute >= 0)
+    {
       continue;
     }
-    
-    renderer->draw(horizontalLine, 8, Coord(i, 0), color);
+
+    renderer->draw(stackPiece, layout::PANEL_W, Coord(0, i), color);
   }
 
-  waveCoord += 0.5;
-  if(waveCoord > 29){
-    waveCoord = 0;
+  waveCoord -= 0.5;
+  if (waveCoord < -5)
+  {
+    waveCoord = 13;
 
-    if(waveColorCounter++ > 2){
+    if (waveColorCounter++ > 2)
+    {
       waveColorCounter = 0;
       currentWaveColor = hueShiftColor;
     }
