@@ -485,7 +485,8 @@ layout-agnostic in the meantime.
   KEEP (2026-12-08)** — promoted to mode 18 `color_wheel`; five rotating
   rays from the panel center, rays shortened to fit the 5-wide panel (the
   port also fixes the original's draw(wheelLine, 13, ...) reading one
-  entry past its array). Next review candidate: `Circle`, ported to the
+  entry past its array). Bench tuning: the wheel center sits ~3 px above
+  the panel middle (user, 2026-12-08). Next review candidate: `Circle`, ported to the
   portrait canvas — the two rotating three-fold candy mandala keeps its
   shape; only the center moves to the panel middle (horizontal wings clip
   at the 5-wide edges). The mirror itself is still to be verified on
