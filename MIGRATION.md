@@ -431,9 +431,13 @@ layout-agnostic in the meantime.
   (`Renderer.setSpan`): the four ants walk off one panel onto the other
   instead of mirroring; the seam follows the body circumference (wearer's
   left side), so watching a crossing doubles as the back-panel orientation
-  check. Promoted to mode 12 `ants`. Next review candidate: `HslBlock`
-  (bench_proof slot). The mirror itself is still to be verified on
-  hardware. Review proofs run from the `bench_proof` slot in config.h
+  check. Promoted to mode 12 `ants`. **HslBlock: DROP (2026-12-08)** — the
+  5-px heart reads odd and the bouncing movement earns nothing (user
+  verdict); heart sprite and block removed. Next review candidate: `Fire`,
+  ported to the portrait canvas — flames burn up now (x = column, y = flame
+  height), five columns, embers rising into the top rows; first of the
+  re-authoring tier. The mirror itself is still to be verified on hardware.
+  Review proofs run from the `bench_proof` slot in config.h
   (animation_count + 3), so they stop renumbering as keepers accumulate.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
@@ -550,6 +554,8 @@ power through the wings to reach the back panel.
       (wearer's left side) to observe on the next bench look
 - [x] runner_multi adapted to regions (mode 7): one dot per region, whole
       costume lit — confirmed on the bench, KEEP (2026-12-08)
+- [ ] Fire proof (bench_proof slot): flames rise on both panels, embers in
+      the top rows (review)
 
 ### Known bug: spurious settings opens from arrow presses (logged 2026-12-08, unfixed)
 
