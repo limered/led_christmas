@@ -699,6 +699,18 @@ Candidate fixes (small): latch the animation-view zone per physical touch
 actual button (62..111) with dead gaps. Logged for now — fix after the
 review round or on request.
 
+### Known bug: selector crash at `heart` (fixed 2026-12-09 by the user)
+
+Cycling to `heart` rebooted the device ("index out of bounds"). Root
+cause: `animation_names[]` in config.h was missing its `"heart"` entry
+while `animation_count` said 23 — `drawName()` read one entry past the
+array and printed through a garbage pointer the moment the selector
+redrew at that index. The indexing logic and its guards were all correct;
+the DATA was short. Lesson: when auditing array access, count the actual
+array entries against the count constant — code-level guards can't catch
+a short initializer. Fixed by the user (212ffe1); a config array/count
+consistency check would have caught it at compile time if ever wanted.
+
 ## 11. References
 
 * Waveshare ESP32-S3-Touch-LCD-1.47 wiki + schematic (`files.waveshare.com`)
