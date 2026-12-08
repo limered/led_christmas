@@ -431,9 +431,10 @@ layout-agnostic in the meantime.
   (`Renderer.setSpan`): the four ants walk off one panel onto the other
   instead of mirroring; the seam follows the body circumference (wearer's
   left side), so watching a crossing doubles as the back-panel orientation
-  check. The mirror itself is still to be verified on hardware. Review
-  proofs run from the `bench_proof` slot in config.h (animation_count + 3),
-  so they stop renumbering as keepers accumulate.
+  check. Promoted to mode 12 `ants`. Next review candidate: `HslBlock`
+  (bench_proof slot). The mirror itself is still to be verified on
+  hardware. Review proofs run from the `bench_proof` slot in config.h
+  (animation_count + 3), so they stop renumbering as keepers accumulate.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
   Hue/speed/fade sliders from the web-form UI parity list stay.
@@ -545,8 +546,8 @@ power through the wings to reach the back panel.
 - [ ] PartyLine (mode 10) verified as mirrored: same upright sweep on front
       AND back panels — verdict KEEP (2026-12-08), mirror check pending
 - [ ] Runner (2D) proof: KEEP verdict (2026-12-08) — mode 11 `runner_2d`
-- [ ] Ants span proof (bench_proof slot): ants walk off one panel onto the
-      other; seam at the wearer's left side (review)
+- [x] Ants: KEEP (2026-12-08), promoted to mode 12 `ants` — span seam
+      (wearer's left side) to observe on the next bench look
 - [x] runner_multi adapted to regions (mode 7): one dot per region, whole
       costume lit — confirmed on the bench, KEEP (2026-12-08)
 
