@@ -31,6 +31,10 @@ namespace layout
   constexpr uint16_t BACK_START = 100;
   constexpr uint16_t WING_L_START = 150;
 
+  // Wrap-around span world (Renderer.setSpan): both panels side by side in
+  // body-circumference order — sprites can cross the seam between them.
+  constexpr uint8_t SPAN_W = PANEL_W * 2; // 10 columns
+
   // Physical index of a panel cell (panelStart = FRONT_START or BACK_START).
   // x: 0..4 left->right as seen facing the panel, y: 0..9 bottom->top.
   // Serpentine in columns: the chain enters bottom-right, first run goes UP,

@@ -257,7 +257,9 @@ void RainOnMe(Renderer *renderer)
 // Feuerwerk
 // Feuerwerk — ported 2026-12-08 to the portrait canvas: the projectile
 // launches UP from a random bottom column and explodes into the expanding
-// ring; the radius-2 sprite already fits the 5-wide panel untouched.
+// ring; the radius-2 sprite already fits the 5-wide panel. Draws go
+// through setSpan/drawSpan: a launch lights ONE panel — front or back by
+// random — instead of mirroring (2026-12-08, user choice).
 ////////////////////////
 
 Coord firework_circle[] = {
@@ -284,7 +286,7 @@ float fire_animation_delta;
 void GoToMode0()
 {
   mode = 0;
-  firework_coord.x = random(layout::PANEL_W); // launch column
+  firework_coord.x = random(layout::SPAN_W); // launch column: either panel
   firework_coord.y = 0;
   trail_duration = random(7) + 2; // explode between rows 2..8
   nextColor();
@@ -316,7 +318,7 @@ void Firework(Renderer *renderer)
     int newY = (firework_coord.y + 1) > 9 ? 0 : firework_coord.y + 1;
     firework_coord.y = newY;
 
-    renderer->setPixel(firework_coord.x, firework_coord.y, white);
+    renderer->setSpan(firework_coord.x, firework_coord.y, white);
     if(newY >= trail_duration){
       GoToMode1();
     }
@@ -328,7 +330,7 @@ void Firework(Renderer *renderer)
     RgbColor col = (useHsl) ? RgbColor(hueShiftColor) : RgbColor(colors[pColors]);
     col = col.Dim(255 * (firework_scale_size - t));
 
-    renderer->draw(firework_circle, 12, firework_coord, col, t * firework_scale_mod_x, t * firework_scale_mod_y, firework_rotation);
+    renderer->drawSpan(firework_circle, 12, firework_coord, col, t * firework_scale_mod_x, t * firework_scale_mod_y, firework_rotation);
 
     if(firework_scale_t > 1.0){
       GoToMode0();
@@ -376,10 +378,18 @@ Coord horizontalLine[] = {
   Coord(0, 0), Coord(0, 1), Coord(0, 2), Coord(0, 3), Coord(0, 4), Coord(0, 5), Coord(0, 6), Coord(0, 7),  
 };
 
-HslColor stackColors[25];
+// Stacker — ported 2026-12-08 to the portrait canvas: rows stack UP from
+// the bottom while the moving piece falls from the top row; when it
+// reaches the stack it locks in and a new piece drops. The horizontalLine
+// above stays for the not-yet-ported LinearWaves/LineRace.
+Coord stackPiece[] = {
+  Coord(0, 0), Coord(1, 0), Coord(2, 0), Coord(3, 0), Coord(4, 0),
+};
+
+HslColor stackColors[layout::PANEL_H];
 
 size_t stackHeight = 0;
-size_t stackAnimationPos = 24;
+size_t stackAnimationPos = layout::PANEL_H - 1;
 size_t stackColorPointer = 0;
 
 void Stacker(Renderer *renderer)
@@ -387,22 +397,22 @@ void Stacker(Renderer *renderer)
   for (size_t i = 0; i < stackHeight; i++)
   {
     if(useHsl){
-      renderer->draw(horizontalLine, 8, Coord(i, 0), stackColors[i]);
+      renderer->draw(stackPiece, layout::PANEL_W, Coord(0, i), stackColors[i]);
     }else{
-      renderer->draw(horizontalLine, 8, Coord(i, 0), colors[stackColorPointer]);
+      renderer->draw(stackPiece, layout::PANEL_W, Coord(0, i), colors[stackColorPointer]);
     }
   }
-  
+
   if(useHsl){
-    renderer->draw(horizontalLine, 8, Coord(stackAnimationPos--, 0), stackColors[stackHeight]);
+    renderer->draw(stackPiece, layout::PANEL_W, Coord(0, stackAnimationPos--), stackColors[stackHeight]);
   }else{
-    renderer->draw(horizontalLine, 8, Coord(stackAnimationPos--, 0), colors[stackColorPointer]);
+    renderer->draw(stackPiece, layout::PANEL_W, Coord(0, stackAnimationPos--), colors[stackColorPointer]);
   }
 
   if(stackAnimationPos <= stackHeight){
-    stackAnimationPos = 24;
+    stackAnimationPos = layout::PANEL_H - 1;
     stackHeight++;
-    if(stackHeight > 24){
+    if(stackHeight > layout::PANEL_H - 1){
       stackHeight = 0;
       stackColorPointer = (stackColorPointer + 1) % 6;
     }else{

@@ -185,6 +185,22 @@ public:
     }
   }
 
+  // Span-canvas variant of the scaled/rotated draw: same math as draw(),
+  // but points land on the wrap-around two-panel world (setSpan) instead
+  // of the mirrored canvas. Off-world coords wrap through uint8_t and are
+  // dropped by the bounds checks, same as draw().
+  void drawSpan(Coord *coord, uint8_t size, Coord position, RgbColor color, float scaleX, float scaleY, float rot)
+  {
+    for (size_t i = 0; i < size; i++)
+    {
+      float rot_x = coord[i].x * cos( rot) - coord[i].y * sin(rot);
+      float rot_y = coord[i].y * cos( rot) + coord[i].x * sin(rot);
+      uint8_t x = rot_x * scaleX + position.x;
+      uint8_t y = rot_y * scaleY + position.y;
+      setSpan(x, y, color);
+    }
+  }
+
   static RgbColor randomColor()
   {
     return RgbColor(random(255), random(255), random(255));
