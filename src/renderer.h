@@ -43,7 +43,13 @@ class Renderer
   static const uint8_t pixelPin = 4; // strip data on header pin 17 (GPIO4) per MIGRATION.md §2.1
   uint8_t saveLightValue = 7;
   float savePercent = 0.5;
-  NeoPixelBus<NeoGrbFeature, Neo800KbpsMethod> strip;
+  // Wire order: this strip batch takes RGB on the wire. With the WS2812-
+  // standard GRB order red and green displayed swapped (found 2026-12-08
+  // via the fire experiment: code-green rendered red and vice versa, blue
+  // correct). The old 45 px rig was GRB — the feature order is per-strip
+  // hardware, and every palette-cycling animation masked the swap until
+  // Fire pinned a known color.
+  NeoPixelBus<NeoRgbFeature, Neo800KbpsMethod> strip;
   RgbColor frameBuffer[pixelCount];
 
 public:
