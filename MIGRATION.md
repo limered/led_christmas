@@ -462,8 +462,12 @@ layout-agnostic in the meantime.
   ramp, jagged tongues) — promoted to mode 12 `fire`. Next review
   candidate: `RainOnMe`, ported to the portrait canvas — drops fall DOWN
   (one per column, y marching 9 → 0, respawning at the top; one random
-  drop steps per frame). The mirror itself is still to be verified on
-  hardware. Review proofs run from the `bench_proof` slot in config.h
+  drop steps per frame). **Rain: KEEP (2026-12-08)** — promoted to mode 13
+  `rain`. Next review candidate: `Firework`, ported to the portrait canvas
+  — the projectile launches UP from a random bottom column and explodes
+  into the expanding ring; the radius-2 sprite already fits the 5-wide
+  panel untouched. The mirror itself is still to be verified on hardware.
+  Review proofs run from the `bench_proof` slot in config.h
   (animation_count + 3), so they stop renumbering as keepers accumulate.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
@@ -571,7 +575,9 @@ power through the wings to reach the back panel.
       (PWM night mode, ~15 % duty — implemented §8; now also the DEFAULT
       as power-glitch mitigation, 2026-12-08; bench verification pending)
 - [x] Fire: KEEP (2026-12-08) after two tuning rounds — mode 12 `fire`
-- [ ] Rain proof (bench_proof slot): drops fall down both panels (review)
+- [x] Rain: KEEP (2026-12-08) — mode 13 `rain`, portrait port praised
+- [ ] Firework proof (bench_proof slot): upward launches + expanding ring
+      on both panels (review)
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
