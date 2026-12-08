@@ -82,14 +82,17 @@ void loop()
   case 11: // 2D: runner_2d — kept 2026-12-08, panels only
     Runner(&renderer);
     break;
+  case 12: // 2D: ants — kept 2026-12-08, spans both panels (setSpan)
+    Ants(&renderer);
+    break;
   case bench_full_white: // bench: full-white draw test
     full_white_test(&renderer);
     break;
   case bench_layout_test: // bench: layout check
     layout_test(&renderer);
     break;
-  case bench_proof: // bench proof: ants candidate (review pending)
-    Ants(&renderer);
+  case bench_proof: // bench proof: hslblock candidate (review pending)
+    HslBlock(&renderer);
     break;
   default:
     // renderer.clear(red);
