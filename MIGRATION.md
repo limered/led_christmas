@@ -566,8 +566,8 @@ power through the wings to reach the back panel.
 - [ ] Late-night flag dims strip (saveMode cap) and screen backlight
       (PWM night mode, ~15 % duty — implemented §8; now also the DEFAULT
       as power-glitch mitigation, 2026-12-08; bench verification pending)
-- [ ] Fire re-look (bench_proof slot): shorter flames (tips rows 1..4),
-      ember hue fix + RGB wire order (fire shows red now); verdict pending
+- [ ] Fire re-look (bench_proof slot): shorter flames + orange ramp (45)
+      + jagged tongues; final verdict pending
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
