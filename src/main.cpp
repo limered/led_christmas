@@ -97,14 +97,20 @@ void loop()
   case 16: // 2D: linear_waves — kept 2026-12-08, mirrored canvas (portrait port)
     LinearWaves(&renderer);
     break;
+  case 17: // 2D: line_race — kept 2026-12-08, mirrored canvas (portrait port)
+    LineRace(&renderer);
+    break;
+  case 18: // 2D: color_wheel — kept 2026-12-08, mirrored canvas (portrait port)
+    ColorWheel(&renderer);
+    break;
   case bench_full_white: // bench: full-white draw test
     full_white_test(&renderer);
     break;
   case bench_layout_test: // bench: layout check
     layout_test(&renderer);
     break;
-  case bench_proof: // bench proof: line race candidate, portrait port (review pending)
-    LineRace(&renderer);
+  case bench_proof: // bench proof: circle candidate, portrait port (review pending)
+    Circle(&renderer);
     break;
   default:
     // renderer.clear(red);

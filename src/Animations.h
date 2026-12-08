@@ -779,9 +779,9 @@ void BigHeart(Renderer *renderer)
 }
 
 ////////////////////////////
-// Circle
-////////////////////////////
-
+// Circle — ported 2026-12-08 to the portrait canvas: the two rotating
+// three-fold candy mandala needs no other change; its center moves to the
+// panel middle (horizontal wings clip at the 5-wide edges).
 Coord candy[] = {Coord(0, 0), Coord(0, 1), Coord(-1, 1), Coord(-1, 2), Coord(0, 3), Coord(0, 4),
                  Coord(1, 4)};
 
@@ -793,7 +793,7 @@ float cosThirdTau = cosf(thirdTau);
 
 void Circle(Renderer *renderer)
 {
-  Coord c(4.5, 5.5);
+  Coord c(2, 4);
   float theta = ((renderer->framesSinceStart % 120) / 120.0f) * 6.29f;
 
   HslColor colA = useHsl ? hueShiftColor : HslColor(white);
