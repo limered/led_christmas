@@ -437,10 +437,16 @@ layout-agnostic in the meantime.
   ported to the portrait canvas — flames burn up now (x = column, y = flame
   height), five columns, embers rising into the top rows; first of the
   re-authoring tier. Fire bench feedback (2026-12-08): a little too tall →
-  flame tips now rows 1..4; it appeared GREEN — two candidates: the
-  special-mode hue wheel (fire follows `hueShiftColor` by design, and the
-  wheel drifts ~0.01/frame) or power-sag channel starvation; re-look with
-  special off and the new late default before the verdict. **icing (1D):
+  flame tips now rows 1..4. It appeared GREEN with no visible sparks —
+  root cause found: the ember hue formula's `sparkPositions[i] - 10`
+  underflows size_t for every ember in the portrait range (all below row
+  10), driving H to ≈ -8.5e6; NeoPixelBus's `_CalcColor` shifts t by ±1.0
+  only once, so r/g/b leave [0,1] and the uint8_t casts are undefined
+  behavior — arbitrary colors, in practice black (→ "no sparks"). Latent
+  in the original library too (same calibration for sub-row-10 sparks).
+  Embers now reuse the flame's hue ramp. Flames verified red-orange against
+  the library source; if they still read green on the re-look, next step is
+  a serial dump of one frame's computed colors. **icing (1D):
   DROP (2026-12-08)** — a full-bright strip flood makes no sense on the
   duck and was the reliable bug trigger; removed from the list (modes
   shift: waves 8, partyline 9, runner_2d 10, ants 11). The mirror itself is
@@ -552,9 +558,8 @@ power through the wings to reach the back panel.
 - [ ] Late-night flag dims strip (saveMode cap) and screen backlight
       (PWM night mode, ~15 % duty — implemented §8; now also the DEFAULT
       as power-glitch mitigation, 2026-12-08; bench verification pending)
-- [ ] Fire re-look (bench_proof slot): shorter flames (tips rows 1..4),
-      late default on; green appearance to be explained (special-mode hue
-      vs power sag)
+- [ ] Fire re-look (bench_proof slot): shorter flames (tips rows 1..4) +
+      ember hue underflow fixed; flame color verdict pending
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
