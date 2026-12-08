@@ -47,75 +47,72 @@ void loop()
   switch (animation_index())
   {
   case 0:
-    runner(&renderer);
-    break;
-  case 1:
     runner_front_to_back(&renderer);
     break;
-  case 2:
+  case 1:
     sparkler(&renderer);
     break;
-  case 3:
+  case 2:
     breather(&renderer);
     break;
-  case 4:
+  case 3:
     loading(&renderer);
     break;
-  case 5:
+  case 4:
     moving_dot(&renderer);
     break;
-  case 6:
+  case 5:
     conway(&renderer);
     break;
-  case 7:
+  case 6:
     runner_multi(&renderer);
     break;
-  case 8:
+  case 7:
     waves(&renderer);
     break;
-  case 9: // 2D: partyline — kept 2026-12-08, panels only (full-chain variant: later idea)
+  case 8: // 2D: partyline — kept 2026-12-08, panels only (full-chain variant: later idea)
     PartyLine(&renderer);
     break;
-  case 10: // 2D: runner_2d — kept 2026-12-08, panels only
+  case 9: // 2D: runner_2d — kept 2026-12-08, panels only
     Runner(&renderer);
     break;
-  case 11: // 2D: ants — kept 2026-12-08, spans both panels (setSpan)
+  case 10: // 2D: ants — kept 2026-12-08, spans both panels (setSpan)
     Ants(&renderer);
     break;
-  case 12: // 2D: fire — kept 2026-12-08, mirrored canvas (tuned: orange ramp, tongues)
+  case 11: // 2D: fire — kept 2026-12-08, mirrored canvas (tuned: orange ramp, tongues)
     Fire(&renderer);
     break;
-  case 13: // 2D: rain — kept 2026-12-08, mirrored canvas (portrait port)
+  case 12: // 2D: rain — kept 2026-12-08, mirrored canvas (portrait port)
     RainOnMe(&renderer);
     break;
-  case 14: // 2D: firework — kept 2026-12-08, span canvas (launches either panel)
+  case 13: // 2D: firework — kept 2026-12-08, span canvas (launches either panel)
     Firework(&renderer);
     break;
-  case 15: // 2D: stacker — kept 2026-12-08, mirrored canvas (portrait port)
+  case 14: // 2D: stacker — kept 2026-12-08, mirrored canvas (portrait port)
     Stacker(&renderer);
     break;
-  case 16: // 2D: linear_waves — kept 2026-12-08, mirrored canvas (portrait port)
+  case 15: // 2D: linear_waves — kept 2026-12-08, mirrored canvas (portrait port)
     LinearWaves(&renderer);
     break;
-  case 17: // 2D: line_race — kept 2026-12-08, mirrored canvas (portrait port)
+  case 16: // 2D: line_race — kept 2026-12-08, mirrored canvas (portrait port)
     LineRace(&renderer);
     break;
-  case 18: // 2D: color_wheel — kept 2026-12-08, mirrored canvas (portrait port)
+  case 17: // 2D: color_wheel — kept 2026-12-08, mirrored canvas (portrait port)
     ColorWheel(&renderer);
     break;
-  case 19: // 2D: mandala — kept 2026-12-08, renamed from Circle (portrait port)
+  case 18: // 2D: mandala — kept 2026-12-08, renamed from Circle (portrait port)
     Circle(&renderer);
     break;
-  case 20: // 2D: tunnel — kept 2026-12-08, mirrored canvas (portrait port)
+  case 19: // 2D: tunnel — kept 2026-12-08, mirrored canvas (portrait port)
     Tunnel(&renderer);
     break;
-  case 21: // 2D: tannenbaum — kept 2026-12-08, re-authored 5x10 fir + lights
+  case 20: // 2D: tannenbaum — kept 2026-12-08, re-authored 5x10 fir + lights
     Tannenbaum(&renderer);
     break;
-  case 22: // 2D: star — kept 2026-12-08, user's three-sprite flipbook
+  case 21: // 2D: star — kept 2026-12-08, user's three-sprite flipbook
     Star(&renderer);
     break;
-  case 23: // 2D: heart — kept 2026-12-09, user's center-pulse rewrite
+  case 22: // 2D: heart — kept 2026-12-09, user's center-pulse rewrite
     BigHeart(&renderer);
     break;
   case bench_full_white: // bench: full-white draw test

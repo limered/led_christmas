@@ -14,14 +14,13 @@ struct Config
   bool useHsl = false;           // "Special Mode" checkbox (old default "usehsl_" -> off)
   bool demo = true;              // "Demo Mode" on (old web-form default)
   bool late = true;              // save-mode cap ON by default — mitigation for the power glitch (§10)
-  uint8_t animationIndex = 1;    // start mode: runner_front_to_back (user: rotation starts on 1)
+  uint8_t animationIndex = 0;    // start mode: runner_front_to_back (was index 1 before runner dropped)
 };
 
 Config config; // single definition (header-only project: main.cpp is the only TU)
 
 // Animation registry — names kept identical to interface.h (reference + future UI parity)
 const char *animation_names[] = {
-    "runner",
     "runner_front_to_back",
     "sparkler",
     "breather",

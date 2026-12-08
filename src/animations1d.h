@@ -4,49 +4,15 @@
 
 #pragma once
 
-uint8_t waist_offset = 0;
-uint8_t waist_length = 17;
-
-uint8_t buttons_offset = 27;
-uint8_t buttons_length = 8;
-
-uint8_t l_arm_offset = 17;
-uint8_t l_arm_length = 10;
-
-uint8_t l_leg_offset = 0;
-uint8_t l_leg_length = 0;
-
-uint8_t r_leg_offset = 0;
-uint8_t r_leg_length = 0;
-
-uint8_t r_arm_offset = 35;
-uint8_t r_arm_length = 10;
-
 /**
- * 
+ *
  * Singleline animations
- * 
+ *
  */
 
-// Runner
-uint8_t runner_position = 0;
-
-void runner_with_offset(Renderer *renderer, uint8_t offset, uint8_t length, RgbColor color = cyan){
-
-  renderer->setChain(runner_position + offset, current_color());
-
-  runner_position++;
-  if(runner_position >= offset + length){
-    runner_position = offset;
-    nextColor();
-  }
-}
-
-void runner(Renderer *renderer)
-{
- runner_with_offset(renderer, 0, pixelCount);
-}
-
+// Runner — dropped 2026-12-09 (user): redundant with runner_front_to_back,
+// runner_multi, runner_2d and ants.
+uint8_t runner_position = 0; // shared with runner_front_to_back
 uint8_t runner_direction = 1;
 void runner_front_to_back(Renderer *renderer){
 
@@ -91,59 +57,40 @@ void breather(Renderer *renderer)
 }
 
 
-// Loading
-uint8_t loading_percents[6] = {0, 0, 0, 0, 0, 0};
-float loading_speed = 2.0;
+// Loading — rewritten 2026-12-09 (user): a full-suit load/unload sweep
+// instead of the gingerbread zone loader (whose leg zones were empty and
+// whose waist/button/arm offsets meant nothing on the duck). Phase one
+// fills the chain 0 -> 199, phase two erases it 0 -> 199 again; the sweep
+// color changes at each phase switch. "From 0" = the front screen's first
+// pixel (bottom-right corner), along the chain through the right arm, the
+// back screen, and out the left arm.
+uint16_t loadingCursor = 0;    // chain index the sweep has reached
+bool loadingUnloading = false; // false: filling, true: erasing
+
 void loading(Renderer *renderer)
 {
-  // load legs
-  loading_percents[3] = (loading_percents[3] + loading_speed >= 100) ? 100 : loading_percents[3] + loading_speed;
-  loading_percents[4] = (loading_percents[4] + loading_speed >= 100) ? 100 : loading_percents[4] + loading_speed;
+  if (!loadingUnloading)
+  {
+    // fill sweep: everything up to and including the cursor is lit
+    for (uint16_t i = 0; i <= loadingCursor && i < pixelCount; i++)
+      renderer->setChain(i, current_color());
+  }
+  else
+  {
+    // erase sweep: everything up to the cursor is dark, the rest stays lit
+    // (the tail is redrawn every frame because clear() fades the buffer)
+    for (uint16_t i = loadingCursor; i < pixelCount; i++)
+      renderer->setChain(i, current_color());
+    for (uint16_t i = 0; i < loadingCursor && i < pixelCount; i++)
+      renderer->setChain(i, black);
+  }
 
-  uint8_t leg_length = l_leg_length * (loading_percents[3] / 100.0);
-  for(uint8_t i = 0; i < leg_length; i++){
-    renderer->setChain(l_leg_offset + i, current_color());
-    renderer->setChain(r_arm_offset - i - 1, current_color());
-  }
-  // load buttons
-  if(loading_percents[3] >= 100){
-    loading_percents[1] = (loading_percents[1] + loading_speed >= 100) ? 100 : loading_percents[1] + loading_speed;
-    uint8_t b_length = buttons_length * (loading_percents[1] / 100.0);
-    for(uint8_t i = 0; i < b_length; i++){
-      renderer->setChain(buttons_offset + i, current_color());
-    }
-  }
-  // load waist
-  if(loading_percents[1] >= 100){
-    loading_percents[0] = (loading_percents[0] + loading_speed >= 100) ? 100 : loading_percents[0] + loading_speed;
-    uint8_t w_length = waist_length * (loading_percents[0] / 100.0);
-    for(uint8_t i = 0; i < w_length; i++){
-      renderer->setChain(waist_offset + i, current_color());
-    }
-  }
-  // load arms
-  if(loading_percents[0] >= 100){
-    loading_percents[2] = (loading_percents[2] + loading_speed >= 100) ? 100 : loading_percents[2] + loading_speed;
-    loading_percents[3] = (loading_percents[2] + loading_speed >= 100) ? 100 : loading_percents[3] + loading_speed;
-    uint8_t arm_length = l_arm_length * (loading_percents[2] / 100.0);
-    for(uint8_t i = 0; i < arm_length; i++){
-      renderer->setChain(l_arm_offset + i, current_color());
-      renderer->setChain(r_arm_offset + i, current_color());
-    }
-  }
-  // blink
-  if(loading_percents[2] >= 100){
-    if(random(5) == 1){
-      renderer->clear(black);
-    }
-    if(random(30) == 1){
-      loading_percents[0] = 0;
-      loading_percents[1] = 0;
-      loading_percents[2] = 0;
-      loading_percents[3] = 0;
-      loading_percents[4] = 0;
-      nextColor();
-    }
+  loadingCursor++;
+  if (loadingCursor >= pixelCount)
+  {
+    loadingCursor = 0;
+    loadingUnloading = !loadingUnloading;
+    nextColor();
   }
 }
 
