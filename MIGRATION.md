@@ -478,8 +478,12 @@ layout-agnostic in the meantime.
   portrait canvas — a wall of full-width rows (reuses `stackPiece`) with a
   dark band sweeping DOWN; the wall flashes fully lit when the band exits,
   then the band re-enters at the top, wall color drifting to the hue wheel
-  after a few sweeps. The mirror itself is still to be verified on
-  hardware. Review proofs run from the `bench_proof` slot in config.h
+  after a few sweeps. **LinearWaves: KEEP (2026-12-08)** — promoted to mode
+  16 `linear_waves`. Next review candidate: `LineRace`, ported to the
+  portrait canvas — five palette-colored comets racing DOWN their 10-row
+  tracks at random speeds, tails trailing above the falling heads (the
+  `ColorWheel` port is also staged in the library, wired next round). The
+  mirror itself is still to be verified on hardware. Review proofs run from the `bench_proof` slot in config.h
   (animation_count + 3), so they stop renumbering as keepers accumulate.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
@@ -590,8 +594,9 @@ power through the wings to reach the back panel.
 - [x] Rain: KEEP (2026-12-08) — mode 13 `rain`, portrait port praised
 - [x] Firework: KEEP (2026-12-08) — moved to the span canvas, mode 14 `firework`
 - [x] Stacker: KEEP (2026-12-08) — mode 15 `stacker`, portrait port
-- [ ] LinearWaves proof (bench_proof slot): dark band sweeping down a lit
-      wall on both panels (review)
+- [x] LinearWaves: KEEP (2026-12-08) — mode 16 `linear_waves`, portrait port
+- [ ] LineRace proof (bench_proof slot): comet racers falling both panels
+      (review); ColorWheel port staged
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
