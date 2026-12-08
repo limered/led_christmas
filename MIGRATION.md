@@ -473,7 +473,12 @@ layout-agnostic in the meantime.
   `Stacker`, ported to the portrait canvas — rows stack UP from the bottom
   while the piece falls from the top row and locks in on contact (its own
   5-wide `stackPiece`; `horizontalLine` stays for the unported
-  LinearWaves/LineRace). The mirror itself is still to be verified on
+  LinearWaves/LineRace). **Stacker: KEEP (2026-12-08)** — promoted to mode
+  15 `stacker`. Next review candidate: `LinearWaves`, ported to the
+  portrait canvas — a wall of full-width rows (reuses `stackPiece`) with a
+  dark band sweeping DOWN; the wall flashes fully lit when the band exits,
+  then the band re-enters at the top, wall color drifting to the hue wheel
+  after a few sweeps. The mirror itself is still to be verified on
   hardware. Review proofs run from the `bench_proof` slot in config.h
   (animation_count + 3), so they stop renumbering as keepers accumulate.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
@@ -584,8 +589,9 @@ power through the wings to reach the back panel.
 - [x] Fire: KEEP (2026-12-08) after two tuning rounds — mode 12 `fire`
 - [x] Rain: KEEP (2026-12-08) — mode 13 `rain`, portrait port praised
 - [x] Firework: KEEP (2026-12-08) — moved to the span canvas, mode 14 `firework`
-- [ ] Stacker proof (bench_proof slot): rows stack up, piece falls from the
-      top on both panels (review)
+- [x] Stacker: KEEP (2026-12-08) — mode 15 `stacker`, portrait port
+- [ ] LinearWaves proof (bench_proof slot): dark band sweeping down a lit
+      wall on both panels (review)
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
