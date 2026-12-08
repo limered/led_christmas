@@ -88,9 +88,13 @@ void loading(Renderer *renderer)
   loadingCursor++;
   if (loadingCursor >= pixelCount)
   {
+    // Color changes only when the suit empties (user 2026-12-09): the
+    // fully-lit erasing phase keeps the fill's color.
+    bool finishedErasing = loadingUnloading;
     loadingCursor = 0;
     loadingUnloading = !loadingUnloading;
-    nextColor();
+    if (finishedErasing)
+      nextColor();
   }
 }
 

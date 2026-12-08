@@ -530,7 +530,9 @@ now index 0 `runner_front_to_back`, 23 modes total). **loading: ADAPT** —
 rewritten as a full-suit load/unload sweep per the user: phase one fills
 the chain 0 → 199, phase two erases it 0 → 199 again, sweep color changing
 at each phase switch; the gingerbread zone loader (empty leg zones, dead
-offsets) is gone together with its zone table. Still open: sparkler,
+offsets) is gone together with its zone table. Tuning (2026-12-09): the
+color changes only when the suit EMPTIES — the fully-lit erasing phase
+keeps the fill's color. Still open: sparkler,
 breather, moving_dot, conway, waves (runner_multi kept earlier).
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
