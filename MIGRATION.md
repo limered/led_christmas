@@ -4,7 +4,7 @@ Migration plan for moving this project from the Wemos/NodeMCU ESP8266 setup to t
 **Heemol ESP32-S3 Entwicklungsboard mit 1,47 Zoll Touch-Screen (8 MB PSRAM / 16 MB Flash, 172×320)**
 and replacing the web UI with a touchscreen UI for the LED strip modes.
 
-**Status: Phases 1–5 implemented (bench checks §10 pending); Phase 6 next.**
+**Status: Phases 1–5 complete — all bench checks verified (2026-12-09); Phase 6 next.**
 
 ---
 
@@ -103,7 +103,9 @@ Avoid GPIO 0/3 (strapping) and 45/46 (used by LCD anyway).
   5 V/3 A-class port. Board has 5.1 kΩ CC pulldowns (verified on schematic) → any
   USB-C port works without PD negotiation. For the 200 px duck on a powerbank:
   full white (12 A) is impossible — keep the brightness cap ~20–25 %
-  (~1.2–1.5 A typical, ~3 A peaks).
+  (~1.2–1.5 A typical, ~3 A peaks). **Measured (2026-12-09):** 6–7 h of bench
+  running (late cap on, mixed modes) cost ~40 % of the powerbank → ≈ 6 %/h,
+  roughly 15–17 h per full charge at this usage.
 
 ---
 
@@ -635,13 +637,18 @@ power through the wings to reach the back panel.
       (raw X mirrored, Y upright — matches the vendor driver's rotation-0 map)
 - [x] PoC left/right buttons enumerate the 10 1D animations; demo mode turns off
       on the first tap; hold repeats the step, paced to 5/s (REPEAT_INTERVAL_MS)
-- [ ] Touch selects animation; sliders change speed/fade/hue (cogwheel settings
-      view: three sliders + special/demo/late checkboxes, global config)
-- [ ] Demo mode cycles animations from the touchscreen
-- [ ] Late-night flag dims strip (saveMode cap) and screen backlight
+- [x] Touch selects animation; sliders change speed/fade/hue (cogwheel
+      settings view: three sliders + special/demo/late checkboxes, global
+      config) — verified 2026-12-09
+- [x] Demo mode cycles animations from the touchscreen — verified 2026-12-09
+- [x] Late-night flag dims strip (saveMode cap) and screen backlight
       (PWM night mode, ~15 % duty — implemented §8; now also the DEFAULT
-      as power-glitch mitigation, 2026-12-08; bench verification pending)
-- [x] Fire: KEEP (2026-12-08) after two tuning rounds — mode 12 `fire`
+      as power-glitch mitigation, 2026-12-08) — verified 2026-12-09
+- [x] Board powered via VBUS pin from strip-side 5 V (no USB), stable over
+      hours — verified 2026-12-09: 6–7 h bench running cost ~40 % of the
+      powerbank (late cap on, mixed modes) → ≈ 6 %/h, roughly 15–17 h per
+      full charge at this usage
+- [x] Fire: KEEP (2026-12-08) after two tuning rounds — mode 11 `fire`
 - [x] Rain: KEEP (2026-12-08) — mode 13 `rain`, portrait port praised
 - [x] Firework: KEEP (2026-12-08) — moved to the span canvas, mode 14 `firework`
 - [x] Stacker: KEEP (2026-12-08) — mode 15 `stacker`, portrait port
@@ -657,19 +664,14 @@ power through the wings to reach the back panel.
       `heart`; 2D library review COMPLETE (15 kept / 3 dropped)
 - [x] 1D review complete (2026-12-09): runner dropped, loading rewritten
       as the full-suit sweep, all others keep their slots
-- [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
-- [ ] layout_test (animationIndex 12) lights the regions in chain order:
-      front green, right arm red, back blue, left arm yellow (§6 mapping)
 - [x] layout_test verified on the costume (2026-12-07) — regions confirmed
-- [ ] PartyLine (mode 10) verified as mirrored: same upright sweep on front
-      AND back panels — verdict KEEP (2026-12-08), mirror check pending
-- [ ] Runner (2D) proof: KEEP verdict (2026-12-08) — mode 11 `runner_2d`
-- [x] Ants: KEEP (2026-12-08), promoted to mode 12 `ants` — span seam
-      (wearer's left side) to observe on the next bench look
+- [x] PartyLine verified as mirrored: same upright sweep on front AND back
+      panels — verified 2026-12-09 (mode 8 `partyline`)
+- [x] Runner (2D) proof: KEEP verdict (2026-12-08) — mode 9 `runner_2d`
+- [x] Ants: KEEP (2026-12-08), promoted to mode 10 `ants` — span seam
+      verified 2026-12-09 (walks between the panels at the wearer's left)
 - [x] runner_multi adapted to regions (mode 7): one dot per region, whole
       costume lit — confirmed on the bench, KEEP (2026-12-08)
-- [ ] Fire proof (bench_proof slot): flames rise on both panels, embers in
-      the top rows (review)
 
 ### Known bug: spurious settings opens from arrow presses (logged 2026-12-08, unfixed)
 
