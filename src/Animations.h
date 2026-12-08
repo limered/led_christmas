@@ -639,24 +639,32 @@ void Tannenbaum(Renderer *renderer)
 // Star
 //////////////////////////////
 
-Coord bigStar[39] = {Coord(-4, 5),
-                     Coord(-3, 0), Coord(-3, 1), Coord(-3, 4), Coord(-3, 5),
-                     Coord(-2, 1), Coord(-2, 2), Coord(-2, 3), Coord(-2, 4), Coord(-2, 5),
-                     Coord(-1, 2), Coord(-1, 3), Coord(-1, 4), Coord(-1, 5), Coord(-1, 6), Coord(-1, 7),
-                     Coord(0, 2), Coord(0, 3), Coord(0, 4), Coord(0, 5), Coord(0, 6), Coord(0, 7), Coord(0, 8),
-                     Coord(1, 2), Coord(1, 3), Coord(1, 4), Coord(1, 5), Coord(1, 6), Coord(1, 7),
-                     Coord(2, 1), Coord(2, 2), Coord(2, 3), Coord(2, 4), Coord(2, 5),
-                     Coord(3, 0), Coord(3, 1), Coord(3, 4), Coord(3, 5),
-                     Coord(4, 5)};
+// Star — re-authored 2026-12-08 for the 5x10 mirrored canvas: the
+// original 9-wide silhouette (diamond body, wide mid rows, small feet)
+// squeezed to 5 columns. Motion kept from the original: the star
+// breathes horizontally (x * sin) around the panel center — with
+// special on it holds static (the original never rotated despite the
+// nickname).
+Coord star[] = {
+    Coord(0, 8),
+    Coord(-1, 7), Coord(0, 7), Coord(1, 7),
+    Coord(-1, 6), Coord(0, 6), Coord(1, 6),
+    Coord(-2, 5), Coord(-1, 5), Coord(0, 5), Coord(1, 5), Coord(2, 5),
+    Coord(-2, 4), Coord(-1, 4), Coord(0, 4), Coord(1, 4), Coord(2, 4),
+    Coord(-2, 3), Coord(-1, 3), Coord(0, 3), Coord(1, 3), Coord(2, 3),
+    Coord(-2, 2), Coord(-1, 2), Coord(0, 2), Coord(1, 2), Coord(2, 2),
+    Coord(-2, 1), Coord(0, 1), Coord(2, 1),
+    Coord(-2, 0), Coord(0, 0), Coord(2, 0)};
+const uint8_t starSize = sizeof(star) / sizeof(star[0]);
 
 void Star(Renderer *renderer)
 {
   float s = useHsl ? 1 : sinf(renderer->framesSinceStart / 10.0f);
-  for (size_t i = 0; i < 39; i++)
+  for (uint8_t i = 0; i < starSize; i++)
   {
-    auto x = bigStar[i].x * s;
-    auto y = bigStar[i].y;
-    renderer->setPixel(x + 4.5f, y, yellow);
+    auto x = star[i].x * s;
+    auto y = star[i].y;
+    renderer->setPixel(x + 2.0f, y, yellow);
   }
 }
 

@@ -109,14 +109,17 @@ void loop()
   case 20: // 2D: tunnel — kept 2026-12-08, mirrored canvas (portrait port)
     Tunnel(&renderer);
     break;
+  case 21: // 2D: tannenbaum — kept 2026-12-08, re-authored 5x10 fir + lights
+    Tannenbaum(&renderer);
+    break;
   case bench_full_white: // bench: full-white draw test
     full_white_test(&renderer);
     break;
   case bench_layout_test: // bench: layout check
     layout_test(&renderer);
     break;
-  case bench_proof: // bench proof: tannenbaum candidate, re-authored 5x10 (review pending)
-    Tannenbaum(&renderer);
+  case bench_proof: // bench proof: star candidate, re-authored 5x10 (review pending)
+    Star(&renderer);
     break;
   default:
     // renderer.clear(red);
