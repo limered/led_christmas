@@ -448,17 +448,34 @@ size_t sparkPositions[layout::PANEL_W] = {0};
 void Fire(Renderer *renderer)
 {
   float baseHue = useHsl ? hueShiftColor.H : 0.0;
-  float hueDelta = useHsl ? 90.0 : 15.0;
+  float hueDelta = useHsl ? 90.0 : 45.0; // 45: the body top reaches a clear orange; embers continue the ramp
 
   // randomize flame heights and draw (x = column, y = flame height)
   for (uint8_t i = 0; i < renderer->frameWidth; i++)
   {
-    firePositions[i] = random(4) + 1; // flame tip: rows 1..4 of 10
+    firePositions[i] = random(4) + 1; // flame body: rows 1..4 of 10
     for (uint8_t j = 0; j <= firePositions[i]; j++)
     {
       HslColor color = HslColor(red);
       color.H = baseHue + ((hueDelta * (j / 10.0)) / 360.0);
       renderer->setPixel(i, j, color);
+    }
+
+    // jagged tips: some columns lick a dim, increasingly orange tongue
+    // above the body; the frame fade turns repeated hits into flicker
+    if (random(5) < 2)
+    {
+      uint8_t tongue = random(3) + 1; // 1..3 rows above the body tip
+      for (uint8_t k = 1; k <= tongue; k++)
+      {
+        uint8_t row = firePositions[i] + k;
+        if (row >= renderer->frameHeight)
+          break;
+        HslColor t = HslColor(red);
+        t.H = baseHue + ((hueDelta * (row / 10.0)) / 360.0);
+        t.L = 0.5f - k * 0.12f; // dims as it rises
+        renderer->setPixel(i, row, t);
+      }
     }
   }
 
