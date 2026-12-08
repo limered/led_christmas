@@ -354,7 +354,7 @@ Coord wheelLine[] = {
 float numRays = 5.0;
 float rotationSpeed = 0.1;
 float angleStep = 2 * PI / numRays;
-Coord center = Coord(2, 4);
+Coord center = Coord(2, 7); // user: center ~3-4 px higher than the middle
 
 void ColorWheel(Renderer *renderer)
 {
