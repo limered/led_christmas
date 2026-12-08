@@ -585,109 +585,41 @@ void LineRace(Renderer *renderer)
 
 
 ////////////////////////////////
-// Tree
+// Tannenbaum
 ////////////////////////////////
-Coord tree[52] = {
-    Coord(4, 0),
-    Coord(5, 0),
+// Tannenbaum — re-authored 2026-12-08 for the 5x10 mirrored canvas (the
+// original sprite was 10 wide): a layered fir with a trunk, plus two
+// light strings drawn together — the old tree/lights function split
+// produced one static image anyway. All light dots sit on tree pixels.
+Coord tree[] = {
+    // trunk
+    Coord(2, 0), Coord(2, 1),
+    // bottom tier
+    Coord(0, 2), Coord(1, 2), Coord(2, 2), Coord(3, 2), Coord(4, 2),
+    Coord(0, 3), Coord(1, 3), Coord(2, 3), Coord(3, 3), Coord(4, 3),
+    // middle tier
+    Coord(1, 4), Coord(2, 4), Coord(3, 4),
+    Coord(0, 5), Coord(1, 5), Coord(2, 5), Coord(3, 5), Coord(4, 5),
+    // upper tier
+    Coord(1, 6), Coord(2, 6), Coord(3, 6),
+    Coord(0, 7), Coord(1, 7), Coord(2, 7), Coord(3, 7), Coord(4, 7),
+    Coord(1, 8), Coord(2, 8), Coord(3, 8),
+    // tip
+    Coord(2, 9)};
+const uint8_t treeSize = sizeof(tree) / sizeof(tree[0]);
 
-    Coord(0, 1),
-    Coord(1, 1),
-    Coord(2, 1),
-    Coord(3, 1),
-    Coord(4, 1),
-    Coord(5, 1),
-    Coord(6, 1),
-    Coord(7, 1),
-    Coord(8, 1),
-    Coord(9, 1),
-
-    Coord(1, 2),
-    Coord(2, 2),
-    Coord(3, 2),
-    Coord(4, 2),
-    Coord(5, 2),
-    Coord(6, 2),
-    Coord(7, 2),
-    Coord(8, 2),
-
-    Coord(3, 3),
-    Coord(4, 3),
-    Coord(5, 3),
-    Coord(6, 3),
-
-    Coord(1, 4),
-    Coord(2, 4),
-    Coord(3, 4),
-    Coord(4, 4),
-    Coord(5, 4),
-    Coord(6, 4),
-    Coord(7, 4),
-    Coord(8, 4),
-
-    Coord(2, 5),
-    Coord(3, 5),
-    Coord(4, 5),
-    Coord(5, 5),
-    Coord(6, 5),
-    Coord(7, 5),
-
-    Coord(4, 6),
-    Coord(5, 6),
-
-    Coord(2, 7),
-    Coord(3, 7),
-    Coord(4, 7),
-    Coord(5, 7),
-    Coord(6, 7),
-    Coord(7, 7),
-
-    Coord(3, 8),
-    Coord(4, 8),
-    Coord(5, 8),
-    Coord(6, 8),
-
-    Coord(4, 9),
-    Coord(5, 9),
-};
-
-Coord lights[8] = {
-    Coord(0, 1),
-    Coord(2, 2),
-    Coord(4, 3),
-    Coord(6, 4),
-    Coord(7, 5),
-    Coord(2, 5),
-    Coord(4, 6),
-    Coord(6, 7),
-
-};
-Coord lights2[8] = {
-    Coord(8, 1),
-    Coord(6, 2),
-    Coord(5, 3),
-    Coord(4, 4),
-    Coord(3, 5),
-    Coord(6, 5),
-    Coord(5, 6),
-    Coord(4, 8),
-};
-
-float lightsColors = 0;
+Coord lights[] = {Coord(2, 9), Coord(1, 8), Coord(0, 6), Coord(2, 5), Coord(4, 4), Coord(2, 3)};
+Coord lights2[] = {Coord(3, 8), Coord(3, 7), Coord(4, 6), Coord(1, 4), Coord(3, 3), Coord(0, 2)};
 
 void Tannenbaum(Renderer *renderer)
 {
-  renderer->draw(tree, 52, Coord(0, 0), darkGreen);
-}
+  renderer->draw(tree, treeSize, Coord(0, 0), darkGreen);
 
-void TannenbaumLights(Renderer *renderer)
-{
   HslColor lineCol = useHsl ? hueShiftColor : HslColor(red);
   HslColor line2Col = useHsl ? hueShiftColor : HslColor(red);
-
   line2Col.H += 0.5;
-  renderer->draw(lights, 8, Coord(0, 0), lineCol);
-  renderer->draw(lights2, 8, Coord(0, 0), line2Col);
+  renderer->draw(lights, 6, Coord(0, 0), lineCol);
+  renderer->draw(lights2, 6, Coord(0, 0), line2Col);
 }
 
 /////////////////////////
@@ -697,27 +629,11 @@ void TannenbaumLights(Renderer *renderer)
 
 
 
-///////////////////////////////
-// BM Logo
-///////////////////////////////
+/////////////////////////////
+// BM Logo — dropped 2026-12-08 (review): a BMW emblem makes no sense on
+// a goose — user verdict, unbenched.
+/////////////////////////////
 
-HslColor bmBlue(0.77f, 1.0f, 0.44f);
-RgbColor lightBlue(0, 159, 223);
-
-Coord bmLogo[] = {Coord(1, 1), Coord(2, 1), Coord(3, 1), Coord(4, 1), Coord(5, 1),
-                  Coord(1, 2), Coord(2, 2), Coord(3, 2), Coord(4, 2), Coord(5, 2),
-                  Coord(3, 4), Coord(4, 4), Coord(5, 4), Coord(6, 4), Coord(7, 4),
-                  Coord(3, 5), Coord(4, 5), Coord(5, 5), Coord(6, 5), Coord(7, 5),
-                  Coord(1, 7), Coord(2, 7), Coord(3, 7), Coord(4, 7), Coord(5, 7),
-                  Coord(1, 8), Coord(2, 8), Coord(3, 8), Coord(4, 8), Coord(5, 8)};
-
-void BmLogo(Renderer *renderer)
-{
-  float s = (sinf(renderer->framesSinceStart / 10.0f) + 1.0f) * 0.5f;
-  HslColor bmBlue(lightBlue);
-  bmBlue.L *= s * 0.44;
-  renderer->draw(bmLogo, 30, Coord(0, 0), bmBlue);
-}
 
 //////////////////////////////
 // Star

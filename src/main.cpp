@@ -106,14 +106,17 @@ void loop()
   case 19: // 2D: mandala — kept 2026-12-08, renamed from Circle (portrait port)
     Circle(&renderer);
     break;
+  case 20: // 2D: tunnel — kept 2026-12-08, mirrored canvas (portrait port)
+    Tunnel(&renderer);
+    break;
   case bench_full_white: // bench: full-white draw test
     full_white_test(&renderer);
     break;
   case bench_layout_test: // bench: layout check
     layout_test(&renderer);
     break;
-  case bench_proof: // bench proof: tunnel candidate, portrait port (review pending)
-    Tunnel(&renderer);
+  case bench_proof: // bench proof: tannenbaum candidate, re-authored 5x10 (review pending)
+    Tannenbaum(&renderer);
     break;
   default:
     // renderer.clear(red);
