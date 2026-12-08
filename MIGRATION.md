@@ -511,12 +511,17 @@ layout-agnostic in the meantime.
   floor(abs(sin)*4) with per-pixel intensity twinkling, replacing float
   scaling ("looked weird on the small pixel screen") — promoted to mode 22
   `star`; the file got a formatter pass in the same stroke. BigHeart is
-  ported in the same flipbook style (two beating heart frames instead of
-  float scale/rotate) as the next proof candidate — the last of the 2D
-  library. The mirror itself is still to be verified on hardware. Review proofs run from the
-  `bench_proof` slot in config.h (animation_count + 3), so they stop
-  renumbering as keepers accumulate. Review proofs run from the `bench_proof` slot in config.h
-  (animation_count + 3), so they stop renumbering as keepers accumulate.
+  ported in the same flipbook style as the next proof candidate — the last
+  of the 2D library. **BigHeart: KEEP (2026-12-09)** — the user rebuilt it
+  to pulse from the center: center-anchored sprites at (2,7) stepping
+  nothing → dot → small → full → back with the sin phase — promoted to
+  mode 23 `heart`. **The 2D library review is complete (2026-12-09):** of
+  18 candidates, 15 kept (partyline, runner_2d, ants, fire, rain,
+  firework, stacker, linear_waves, line_race, color_wheel, mandala,
+  tunnel, tannenbaum, star, heart) and 3 dropped (sparkle, hslblock,
+  bmlogo). The bench_proof slot is free again; next up is the 1D list
+  review (modes 0..8, all UI-selectable, no proof slot needed). The mirror
+  itself is still to be verified on hardware.
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
   Hue/speed/fade sliders from the web-form UI parity list stay.
@@ -634,8 +639,11 @@ power through the wings to reach the back panel.
 - [x] BmLogo: DROP (2026-12-08) — user verdict, unbenched
 - [x] Tannenbaum: KEEP (2026-12-08) — mode 21 `tannenbaum`, re-authored fir
 - [x] Star: KEEP (2026-12-08) — user flipbook rewrite, mode 22 `star`
-- [ ] BigHeart proof (bench_proof slot): two-frame beating heart on both
-      panels (review — last of the 2D library)
+- [x] BigHeart: KEEP (2026-12-09) — user center-pulse rewrite, mode 23
+      `heart`; 2D library review COMPLETE (15 kept / 3 dropped)
+- [ ] 1D review: go through modes 0..8 one by one (runner,
+      runner_front_to_back, sparkler, breather, loading, moving_dot,
+      conway, runner_multi-done, waves) — keep/adapt/drop
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
