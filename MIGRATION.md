@@ -505,8 +505,15 @@ layout-agnostic in the meantime.
   `Star`, re-authored for 5x10 — the original 9-wide silhouette (diamond
   body, wide mid rows, small feet) squeezed to 5 columns, keeping its
   horizontal breathing motion (x * sin; static with special on — the
-  original never actually rotated despite the nickname). The mirror itself
-  is still to be verified on hardware. Review proofs run from the
+  original never actually rotated despite the nickname). **Star: KEEP
+  (2026-12-08)** — the user then rewrote it entirely: three discrete
+  sprites (full / mid / near-vertical) flipbook-stepped by
+  floor(abs(sin)*4) with per-pixel intensity twinkling, replacing float
+  scaling ("looked weird on the small pixel screen") — promoted to mode 22
+  `star`; the file got a formatter pass in the same stroke. BigHeart is
+  ported in the same flipbook style (two beating heart frames instead of
+  float scale/rotate) as the next proof candidate — the last of the 2D
+  library. The mirror itself is still to be verified on hardware. Review proofs run from the
   `bench_proof` slot in config.h (animation_count + 3), so they stop
   renumbering as keepers accumulate. Review proofs run from the `bench_proof` slot in config.h
   (animation_count + 3), so they stop renumbering as keepers accumulate.
@@ -626,8 +633,9 @@ power through the wings to reach the back panel.
 - [x] Tunnel: KEEP (2026-12-08) — mode 20 `tunnel` ("not the best, but ok")
 - [x] BmLogo: DROP (2026-12-08) — user verdict, unbenched
 - [x] Tannenbaum: KEEP (2026-12-08) — mode 21 `tannenbaum`, re-authored fir
-- [ ] Star proof (bench_proof slot): breathing 5-wide star on both panels
-      (review)
+- [x] Star: KEEP (2026-12-08) — user flipbook rewrite, mode 22 `star`
+- [ ] BigHeart proof (bench_proof slot): two-frame beating heart on both
+      panels (review — last of the 2D library)
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
