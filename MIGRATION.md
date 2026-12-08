@@ -520,8 +520,18 @@ layout-agnostic in the meantime.
   firework, stacker, linear_waves, line_race, color_wheel, mandala,
   tunnel, tannenbaum, star, heart) and 3 dropped (sparkle, hslblock,
   bmlogo). The bench_proof slot is free again; next up is the 1D list
-  review (modes 0..8, all UI-selectable, no proof slot needed). The mirror
+  review (all UI-selectable, no proof slot needed). The mirror
   itself is still to be verified on hardware.
+
+**1D review progress (2026-12-09):** the user tested all 1D modes already.
+**runner: DROP** — redundant with runner_front_to_back, runner_multi,
+runner_2d and ants; removed (the enumeration renumbered: the start mode is
+now index 0 `runner_front_to_back`, 23 modes total). **loading: ADAPT** —
+rewritten as a full-suit load/unload sweep per the user: phase one fills
+the chain 0 → 199, phase two erases it 0 → 199 again, sweep color changing
+at each phase switch; the gingerbread zone loader (empty leg zones, dead
+offsets) is gone together with its zone table. Still open: sparkler,
+breather, moving_dot, conway, waves (runner_multi kept earlier).
 * **Paint mode:** LCD as the control canvas — finger position maps onto the virtual
   canvas via the layout map (mapping direction gets decided once the layout exists).
   Hue/speed/fade sliders from the web-form UI parity list stay.
@@ -641,9 +651,9 @@ power through the wings to reach the back panel.
 - [x] Star: KEEP (2026-12-08) — user flipbook rewrite, mode 22 `star`
 - [x] BigHeart: KEEP (2026-12-09) — user center-pulse rewrite, mode 23
       `heart`; 2D library review COMPLETE (15 kept / 3 dropped)
-- [ ] 1D review: go through modes 0..8 one by one (runner,
-      runner_front_to_back, sparkler, breather, loading, moving_dot,
-      conway, runner_multi-done, waves) — keep/adapt/drop
+- [ ] 1D review: go through modes 0..7 one by one — keep/adapt/drop
+      (runner dropped, loading adapted to the full-suit sweep, runner_multi
+      kept; open: sparkler, breather, moving_dot, conway, waves)
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
