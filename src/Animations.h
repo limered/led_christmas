@@ -342,15 +342,19 @@ void Firework(Renderer *renderer)
 // Color Wheel
 ////////////////////////////////
 
+// Color Wheel — ported 2026-12-08 to the portrait canvas: five rotating
+// rays from the panel center; rays shortened to fit the 5-wide panel
+// (horizontal rays clip at the edges, vertical ones span most of the
+// height). Also fixes the original's draw(wheelLine, 13, ...) reading
+// one entry past the 12-entry array.
 Coord wheelLine[] = {
-  Coord(0, 0), Coord(1, 0), Coord(2, 0), Coord(3, 0), Coord(4, 0), Coord(5, 0), 
-  Coord(6, 0), Coord(7, 0), Coord(8, 0), Coord(9, 0), Coord(10, 0), Coord(11, 0)
+  Coord(0, 0), Coord(1, 0), Coord(2, 0), Coord(3, 0)
   };
 
 float numRays = 5.0;
 float rotationSpeed = 0.1;
 float angleStep = 2 * PI / numRays;
-Coord center = Coord(12, 3);
+Coord center = Coord(2, 4);
 
 void ColorWheel(Renderer *renderer)
 {
@@ -366,7 +370,7 @@ void ColorWheel(Renderer *renderer)
       color.H += hueShiftColor.H;
     }
 
-    renderer->draw(wheelLine, 13, center, color, 1, 1, animationAngle);
+    renderer->draw(wheelLine, 4, center, color, 1, 1, animationAngle);
   }
 }
 
@@ -545,15 +549,25 @@ void Fire(Renderer *renderer)
 // Line Race
 ////////////////////////////////
 
-size_t lineRaceLines[25];
+// Line Race — ported 2026-12-08 to the portrait canvas: five columns,
+// each with a comet racing DOWN its 10-row track at random speed (the
+// original raced 4-tail streaks down 8-row lines). Heads start staggered
+// near the top; tails trail above the falling heads.
+Coord racePiece[] = {
+  Coord(0, 0), Coord(0, -1), Coord(0, -2), Coord(0, -3), Coord(0, -4)
+  };
 
-void LineRace(Renderer *renderer){
-  for(size_t i = 0; i < 25; i++){
+size_t lineRaceLines[layout::PANEL_W] = {9, 7, 5, 3, 1};
+
+void LineRace(Renderer *renderer)
+{
+  for (uint8_t i = 0; i < renderer->frameWidth; i++)
+  {
     HslColor col = useHsl ? hueShiftColor : HslColor(colors[i % 6]);
-    renderer->draw(horizontalLine, 4, Coord(i, lineRaceLines[i]), col);
+    renderer->draw(racePiece, 5, Coord(i, lineRaceLines[i]), col);
 
-    if(random(4) < 1)
-      lineRaceLines[i] = (lineRaceLines[i] + 1) % 8;
+    if (random(4) < 1)
+      lineRaceLines[i] = (lineRaceLines[i] + layout::PANEL_H - 1) % layout::PANEL_H;
   }
 }
 
