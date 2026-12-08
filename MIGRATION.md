@@ -500,8 +500,13 @@ layout-agnostic in the meantime.
   review candidate: `Tannenbaum`, re-authored for 5x10 — a layered fir
   with a trunk plus two light strings drawn together (the old tree/lights
   split produced one static image anyway; the 10-wide sprite was redone as
-  a 27-px fir with all light dots on tree pixels). The mirror itself is
-  still to be verified on hardware. Review proofs run from the
+  a 27-px fir with all light dots on tree pixels). **Tannenbaum: KEEP
+  (2026-12-08)** — promoted to mode 21 `tannenbaum`. Next review candidate:
+  `Star`, re-authored for 5x10 — the original 9-wide silhouette (diamond
+  body, wide mid rows, small feet) squeezed to 5 columns, keeping its
+  horizontal breathing motion (x * sin; static with special on — the
+  original never actually rotated despite the nickname). The mirror itself
+  is still to be verified on hardware. Review proofs run from the
   `bench_proof` slot in config.h (animation_count + 3), so they stop
   renumbering as keepers accumulate. Review proofs run from the `bench_proof` slot in config.h
   (animation_count + 3), so they stop renumbering as keepers accumulate.
@@ -620,8 +625,9 @@ power through the wings to reach the back panel.
 - [x] Circle: KEEP (2026-12-08) — renamed to mode 19 `mandala`, portrait port
 - [x] Tunnel: KEEP (2026-12-08) — mode 20 `tunnel` ("not the best, but ok")
 - [x] BmLogo: DROP (2026-12-08) — user verdict, unbenched
-- [ ] Tannenbaum proof (bench_proof slot): re-authored fir + lights on
-      both panels (review)
+- [x] Tannenbaum: KEEP (2026-12-08) — mode 21 `tannenbaum`, re-authored fir
+- [ ] Star proof (bench_proof slot): breathing 5-wide star on both panels
+      (review)
 - [ ] Board powered via VBUS pin from strip-side 5 V (no USB), stable over hours
 - [ ] layout_test (animationIndex 12) lights the regions in chain order:
       front green, right arm red, back blue, left arm yellow (§6 mapping)
