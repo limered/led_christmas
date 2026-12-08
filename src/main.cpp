@@ -71,18 +71,15 @@ void loop()
     runner_multi(&renderer);
     break;
   case 8:
-    icing(&renderer);
-    break;
-  case 9:
     waves(&renderer);
     break;
-  case 10: // 2D: partyline — kept 2026-12-08, panels only (full-chain variant: later idea)
+  case 9: // 2D: partyline — kept 2026-12-08, panels only (full-chain variant: later idea)
     PartyLine(&renderer);
     break;
-  case 11: // 2D: runner_2d — kept 2026-12-08, panels only
+  case 10: // 2D: runner_2d — kept 2026-12-08, panels only
     Runner(&renderer);
     break;
-  case 12: // 2D: ants — kept 2026-12-08, spans both panels (setSpan)
+  case 11: // 2D: ants — kept 2026-12-08, spans both panels (setSpan)
     Ants(&renderer);
     break;
   case bench_full_white: // bench: full-white draw test

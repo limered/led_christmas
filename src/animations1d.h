@@ -263,15 +263,9 @@ void rudolph(Renderer *renderer)
   renderer->setChain(37, red);
 }
 
-// icing
-void icing(Renderer *renderer)
-{
-  renderer->clear(white);
-
-  for(uint8_t i = buttons_offset; i < buttons_offset + buttons_length; i++){
-    renderer->setChain(i, hueShiftColor);
-  }
-}
+// icing — dropped 2026-12-08 (review): a full-bright strip flood makes no
+// sense on the duck, and its power draw was the reliable trigger for the
+// spurious settings-open glitch (§10 known bug).
 
 // waves
 float wave_coord = 0;

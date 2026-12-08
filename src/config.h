@@ -12,9 +12,9 @@ struct Config
   float fade = 0.7f;             // clearDegradation 0.0..0.9
   float hueShiftSpeed = 0.01f;   // hue speed 0.0..0.6
   bool useHsl = false;           // "Special Mode" checkbox (old default "usehsl_" -> off)
-  bool demo = true;              // "Demo Mode" on (old web-form default)
-  bool late = false;              // 50 % save-mode cap engaged — 200 px bench strip on a powerbank
-  uint8_t animationIndex = 1;    // start mode: runner_front_to_back (user: rotation starts on 1)
+  bool demo = false;             // TEMP bench: keep the 2D proof stable (revert via git checkout)
+  bool late = true;              // save-mode cap ON by default — mitigation for the power glitch (§10)
+  uint8_t animationIndex = 15;   // TEMP bench: fire review proof (revert via git checkout)
 };
 
 Config config; // single definition (header-only project: main.cpp is the only TU)
@@ -29,12 +29,11 @@ const char *animation_names[] = {
     "moving_dot",
     "conway",
     "runner_multi",
-    "icing",
     "waves",
     "partyline",
     "runner_2d",
     "ants"};
-const uint8_t animation_count = 13;
+const uint8_t animation_count = 12;
 
 // Bench slots sit above the enumeration (UI and demo never pick them);
 // derived from animation_count so keepers joining the list don't renumber
