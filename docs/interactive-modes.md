@@ -4,6 +4,10 @@ Living design for the work that started after the migration completed
 (MIGRATION.md §9 sketched it; this document owns it now). Decisions marked
 *settled* were made in a design session on 2026-12-09.
 
+**Status (2026-12-09):** drawing mode complete, bench-verified and frozen —
+the mode list stays drawing-only until a game exists. Next up: game setup
+(this doc is the handoff for that context).
+
 The device runs two kinds of software on the strip:
 
 * **Animations** — non-interactive light modes, enumerated on the touch UI,
@@ -85,24 +89,33 @@ is a green start button instead of the cog). Pressing START:
 Demo mode stays on while *browsing* the play view — the show keeps running
 behind the menu. Demo never selects interactive modes by itself.
 
-## Drawing mode (`src/drawing.h`) — user-owned
+## Drawing mode (`src/drawing.h`) — done (user-implemented, 2026-12-09)
 
-Design settled 2026-12-09; the file is the user's to flesh out (the framework
-ships a minimal stub):
+The first interactive mode, finished on the bench. Final behavior:
 
 * Finger position paints the 5×10 mirrored canvas — both panels show it.
 * A **back buffer** holds the drawing; every tick redraws it, so strokes
   persist regardless of the fade slider. It is cleared when the mode ends
   (`end()` calls `clear()`), so the drawing lives only while the mode runs —
   remove that one call to make drawings survive re-entry instead.
-* Stroke color = `hueShiftColor` at paint time: the hue drift cycles the
-  color while you draw and each cell **freezes** at the color it had. The hue
-  slider is the drift speed (0 = monochrome) — no color picker UI.
-* Deletion/erase mode: user-built, on the mode's own LCD control canvas
-  (top-right corner reserved for the exit button).
-* Wings: user-built via `renderer.setChain` over `layout::WING_R_START` /
-  `layout::WING_L_START`; the framework leaves them to decay dark while a
-  mode runs.
+* **No eraser** (decision: keep the interaction simple) — leaving and
+  re-entering the mode is the erase. The top-right LCD corner stays reserved
+  for the framework's exit button; taps starting there never reach `tick()`.
+* **Stroke color is pinned at touch start**: each stroke takes
+  `hueShiftColor` at its press and freezes it for the whole stroke. The hue
+  slider is the drift speed between strokes (0 = monochrome) — no color
+  picker UI.
+* The **wings glow faintly** every tick: `hueShiftColor` at lightness 0.1,
+  written via `renderer.setChain`. Deliberately only the outer 40 of each
+  wing's 50 px light up — the remaining 10 px are the wing base running down
+  the body sides, and lighting them during drawing was distracting.
+* LCD→canvas mapping, bench-verified: x inverted (the drawing mirrored
+  without it), y upright, and bands mapped over the exclusive size (172/320)
+  after the rightmost column turned out to be a single LCD pixel wide under
+  the naive last-index mapping (see `cellX`/`cellY`).
+
+For future game timing, `renderer.framesSinceStart` / `timeSinceStart` now
+also advance in the mode frame loop, matching the animation loop's time base.
 
 ## Deferred until real games exist
 
@@ -124,7 +137,7 @@ ships a minimal stub):
 
 * [ ] Flick flips pages both ways; slow drags still draw the trail
 * [ ] Play view shows `drawing 1/1`; START inverts while pressed
-* [ ] START enters drawing, demo turns off, animation resumes on exit
+* [x] START enters drawing, demo turns off, animation resumes on exit
 * [x] Finger paints the mirrored canvas on both panels — bench-verified
       2026-12-09: `cellX` needed the inversion (drawing mirrored without it),
       `cellY` upright; a follow-up finding — the rightmost column stayed dark
@@ -133,5 +146,6 @@ ships a minimal stub):
       extreme cell to one LCD pixel of touch range
 * [ ] ✕ tap exits; a stroke dragging through the corner does not
 * [ ] BOOT exits
-* [ ] Wings decay dark while the stub runs; settings sliders still work from
-      the animations page
+* [x] Wings glow faintly while drawing runs (hue color at L = 0.1) —
+      implemented in the final drawing mode, 2026-12-09
+* [ ] Settings sliders still work from the animations page
