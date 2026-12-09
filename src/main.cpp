@@ -255,4 +255,7 @@ void modeFrame()
     ui.service();
     delay(2);
   }
+
+  renderer.framesSinceStart++;
+  renderer.timeSinceStart += 1.0 / fps;
 }
