@@ -4,7 +4,10 @@ Migration plan for moving this project from the Wemos/NodeMCU ESP8266 setup to t
 **Heemol ESP32-S3 Entwicklungsboard mit 1,47 Zoll Touch-Screen (8 MB PSRAM / 16 MB Flash, 172×320)**
 and replacing the web UI with a touchscreen UI for the LED strip modes.
 
-**Status: Phases 1–5 complete — all bench checks verified (2026-12-09); Phase 6 next.**
+**Status: frozen as the migration record (2026-12-09).** The migration is
+complete. Work after it (interactive modes: drawing, games) is new development
+and lives in [`docs/interactive-modes.md`](docs/interactive-modes.md); the
+project entry point is [`README.md`](README.md).
 
 ---
 
@@ -408,6 +411,12 @@ hardware, late-night dimming of strip AND screen, VBUS-powered stability.
 
 ## 9. Phase 6 (optional) — Drawing & game modes on the duck
 
+> Kept for history: this section was written as part of the migration plan.
+> The work itself now lives in
+> [`docs/interactive-modes.md`](docs/interactive-modes.md) — that document
+> owns the mode contract, play view, drawing design and the deferred
+> arena/controller ideas.
+
 Context: 200 px, 1 LED / 10 cm, on the HULG big white goose onesie (Amazon B0DPDFTD7M).
 Wings (sleeves) and body are **2D patches**, not 1D icing-style paths like the
 gingerbread; exact placement is decided when the costume is built — the software stays
@@ -673,7 +682,13 @@ power through the wings to reach the back panel.
 - [x] runner_multi adapted to regions (mode 7): one dot per region, whole
       costume lit — confirmed on the bench, KEEP (2026-12-08)
 
-### Known bug: spurious settings opens from arrow presses (logged 2026-12-08, unfixed)
+### Known bug: spurious settings opens from arrow presses (RESOLVED 2026-12-09)
+
+**Resolved (2026-12-09, user):** root cause was power draw — the UI froze
+under it. The pre-diagnosis hypothesis below is kept for history. The
+UI-side hardening (button zones latched at the press edge in the new event
+stream) landed with the Phase 6 restructure regardless, so the jitter
+mechanism can no longer re-evaluate a zone mid-touch.
 
 After several ◀/▶ presses — and during long holds on an arrow — the UI opens
 the settings view although the cog button was not pressed. Returning via
