@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include "touch_stream.h"
 #include "drawing.h"
+#include "pong.h"
 
 // Interactive-mode contract (Phase 6, settled 2026-12-09):
 //
@@ -51,6 +52,7 @@ struct InteractiveMode
 
 const InteractiveMode modes[] = {
     {"drawing", 30, true, drawing::begin, drawing::tick, drawing::end},
+    {"pong", 60, false, pong::begin, pong::tick, pong::end},
     // next games join here (play view order = table order)
 };
 const uint8_t mode_count = sizeof(modes) / sizeof(modes[0]);
