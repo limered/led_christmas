@@ -2,11 +2,15 @@
 
 Living design for the work that started after the migration completed
 (MIGRATION.md §9 sketched it; this document owns it now). Decisions marked
-*settled* were made in a design session on 2026-12-09.
+*settled* were made in design sessions on 2026-12-09.
 
-**Status (2026-12-09):** drawing mode complete, bench-verified and frozen —
-the mode list stays drawing-only until a game exists. Next up: game setup
-(this doc is the handoff for that context).
+**Status (2026-12-09):** drawing mode complete, bench-verified and frozen.
+The games design was settled in a grill session the same day: **arena-first**
+(the old "games wait for the controller" loop is broken deliberately),
+**pong** as the first game, party-tournament standings. The build handoff is
+"Games — the arena" below. Ownership split for the arena build: **the user
+writes `pong.h`**; the agent writes the framework side (`arena.h`,
+`standings.h`, webapp/WS).
 
 The device runs two kinds of software on the strip:
 
@@ -14,8 +18,8 @@ The device runs two kinds of software on the strip:
   driven entirely by `config`. They stand on their own; interactive work never
   changes how they run.
 * **Interactive modes** — a person drives the strip live: **drawing** today,
-  **games** later. Each implements the mode contract and appears on the
-  **play view**.
+  **games** now (pong first). Each implements the mode contract and appears on
+  the **play view**.
 
 ## The mode contract (`src/modes.h`)
 
@@ -36,9 +40,9 @@ struct InteractiveMode {
 * The framework fade-clears the strip right before `tick()` and renders after
   it — a mode redraws what should persist each tick. Persistence comes from
   the mode's own model (drawing's back buffer), not the strip.
-* **Adding a game**: write `game.h` against the contract, include it from
-  `modes.h`, add a row to `modes[]`. It appears on the play view
-  automatically.
+* **Adding a game**: write the game against the contract *and the arena seam*
+  (below), include it from `modes.h`, add a row to `modes[]`. It appears on
+  the play view automatically.
 
 ### Ownership split (settled)
 
@@ -117,26 +121,157 @@ The first interactive mode, finished on the bench. Final behavior:
 For future game timing, `renderer.framesSinceStart` / `timeSinceStart` now
 also advance in the mode frame loop, matching the animation loop's time base.
 
-## Deferred until real games exist
+## Games — the arena (settled 2026-12-09, grill session)
 
-* **Phone controller** (from MIGRATION.md §9.4): WiFi softAP + UDP is the
-  chosen game-control radio — direct link, no router hop, ~30–55 ms
-  end-to-end; WebSocket hub for web apps (~50–100 ms) is fine for casual
-  games; BLE is plan B; a server is never in the realtime path. Only one
-  radio active during play. Onboard touch remains the primary self-play
-  input (drawing).
-* **Two-sided arena** (from §9.5): ESP32 = referee, WebSocket hub on the
-  softAP, roles via URL (`/p1` front, `/p2` back), panels as per-player views
-  through the layout regions, wings as ambient aura, LCD as lobby/scoreboard.
-  Game candidates on 5×10 per side: ship-sinking (battleship-like),
-  competitive mini-Tetris, dual snake / stack tower.
-* Power for the arena: inject 5 V+GND at each panel root, don't chain power
-  through the wings to reach the back panel.
+**Party model:** the device hosts a tournament. Players join by phone, enter
+a name, and play; each finished game's winner gains **+1** in the
+**standings**; the night's overall winner is whoever tops the standings.
+Deliberately out of the model: no event lifecycle, no reset UI, no rotation
+logic, no queue — one standings table, seats fill organically, wiping
+storage is the event boundary (see CONTEXT.md: Event = unmodeled).
 
-## Bench verification (Phase 6)
+**First game: pong** — and it stays as a real game, not a throwaway debug
+demo. Portrait pong: one shared virtual field (5 wide × 10 tall), **your
+paddle on the bottom row, the opponent's paddle on the top row**; each
+player's panel shows the field their way (back panel rotated 180°, so both
+paddles sit at their owner's bottom). Action = **powerhit**: pressed within a
+bench-tuned window around the paddle contact, the return leaves faster and
+steeper. Timing compares against referee-receipt time (`ms` on the button
+event), so WebSocket latency lands inside the window. Ball past your bottom
+paddle = opponent's point; **first to 5** wins (all tuning is pong's, on the
+bench).
 
-* [ ] Flick flips pages both ways; slow drags still draw the trail
-* [ ] Play view shows `drawing 1/1`; START inverts while pressed
+### Ordering flip: why the controller comes first
+
+The doc previously deferred the phone controller "until real games exist" —
+and deferred arena games until the controller: a deadlock. Broken by building
+the **arena slice** first: softAP + webapp + WS hub, lobby, referee,
+ControllerStream, standings — with pong riding it as the first real game.
+After the slice, content (more games) is additive: a new `modes[]` row plus
+the game file.
+
+### Ownership split (settled 2026-12-09)
+
+| User writes | Agent writes |
+|---|---|
+| `pong.h` — field, physics, powerhit, match score, game LCD, and ALL strip rendering (`setSpan` per-panel views incl. the 180° back view, `setChain` wings — same as drawing) | `arena.h` — seats/referee state machine, lobby + winner banner LCD screens, ControllerStream, WS hub + webapp + join QR |
+| every future game: own file + own `modes[]` row; the **three-button rule** (every game controls with exactly left / right / action) | `standings.h` — the NVS standings blob |
+| pong bench tuning: first-to-5, paddle width, ball speed, powerhit window/effect | play-view integration; **no renderer changes needed** |
+
+### The seam (what `pong.h` writes against)
+
+```cpp
+// ---- the game's side: an ArenaGame, handed to arena on mode entry ----
+struct ArenaGame {
+  const char *name;        // play view + lobby
+  uint8_t fps;             // pacing while the game runs
+  void (*start)();         // both seats armed (READY) -> game on
+  void (*tick)(float dt);  // drain controllers, update field, draw LCD + strip
+  void (*stop)();          // game over or voided: park state (survives re-entry)
+};
+
+// ---- what arena.h hands the game ----
+//   arena.controllers   ControllerStream& — ButtonEvent{seat, button
+//                       (LEFT/RIGHT/ACTION), kind (Press/Release),
+//                       ms = referee receipt time (powerhit timing reads this)}
+//   arena.win(seat)     call once when the win threshold is crossed — the
+//                       arena takes over: banner, +1, back to READY/lobby
+```
+
+* The mode row still goes into `modes[]` (per-game modes — no inner selection
+  screen; that is what the modes list was for). `pong::begin/tick/end`
+  delegate to `arena`, which routes by phase: **lobby and banner are arena's
+  LCD screens; the game LCD is pong's** (the exit button stays
+  framework-drawn over any of it).
+* Strip rendering is fully the game's: front panel = span columns 0..4
+  upright, back = span columns 5..9 — the 180° per-player view is a
+  coordinate remap before `setSpan` (a Tetris-style game needs no rotation).
+  Wings are the game's, via `setChain`.
+* The onboard touch stream still flows to the mode (contract unchanged);
+  arena games ignore it.
+* A disconnect voids the match at the referee: `stop()` is called, `tick()`
+  stops, nobody scores.
+
+### Flow state machine
+
+```
+LOBBY (LCD: seats, standings top-5, join QR + seat URLs; phones: name entry)
+  -> both seats named -> READY (each phone shows READY; game starts only
+      when BOTH players tap action — the rematch gate; the start moment
+      stays in the players' hands in a hectic room)
+  -> GAME (short serve delay is inside the game)
+  -> arena.win(seat) -> BANNER (winner + standings, brief) -> +1 written
+      -> both seats still occupied -> READY again; seat empty -> LOBBY
+Disconnect mid-game -> immediate VOID (no +1, no result) -> LOBBY
+Exit (✕ corner / BOOT) -> mode ends as usual -> radio off, animation resumes
+```
+
+Referee-serialized scoring (settled): the referee processes results in
+arrival order — the first threshold crossing wins; a same-instant double-win
+resolves by which message landed first (tens of ms of network jitter,
+party-fair). **Draws do not exist.**
+
+### Phone side (webapp + WS)
+
+* **Stack:** `ESP32Async/ESPAsyncWebServer @ 3.12.1` + `ESP32Async/AsyncTCP @
+  3.6.1` — the maintained fork, verified against arduino-esp32 2.0.17 (its
+  own CI builds this core generation). `AsyncWebSocket` rides the **same
+  port 80** as the webapp. Webapp = gzipped HTML/JS served from PROGMEM
+  (`beginResponse_P` + `Content-Encoding: gzip`). `ws.cleanupClients()` goes
+  in the loop; per-client queue-full discards (v3.11+ default) — fine for
+  two phones.
+* **Seats by URL:** `honk.local/front` and `honk.local/back` — the URLs say
+  where to stand. Third+ phones get a read-only lobby/standings view.
+* **Fixed three-button protocol** (standing rule, keeps games small): phones
+  send `{seat, button, press|release}`. No generic button vocabulary. Hold
+  to-repeat is the game's own dt-based business — the protocol stays dumb.
+* **Webapp UI** (English): name entry (≤5 chars alphanumeric; dropdown =
+  phone localStorage ∪ the device-served standings names — a returning
+  player finds themselves on any phone), READY view, button row
+  **LEFT · POWER · RIGHT** (user-specified order), game-over + standings
+  views.
+* **Names** are the standings identity: matched case-insensitively after
+  trimming ("MAX" = "max"); first-seen casing kept for display.
+
+### Join experience
+
+* SoftAP **HONK**, open (nothing on a goose to protect; GINGERBEAR — the
+  2024-era web-form rig's SSID — is retired). mDNS `honk.local`
+  (ESPmDNS works in AP mode).
+* The LCD lobby shows a **WiFi join-QR** (`WIFI:T:nopass;S:HONK;;`) so a
+  camera scan joins the network in one step, with the seat URLs in large
+  text beside it. One QR cannot reliably do WiFi join AND URL — QR does the
+  network, the text does the address.
+
+### Standings storage
+
+* **NVS (Preferences), one blob** — the whole standings table — rewritten at
+  each game end. Power-cut-safe by design: a mid-party battery swap cannot
+  corrupt it. SD was rejected for exactly this (FAT is fragile under this
+  project's routine abrupt power cuts, and PC-readability is redundant —
+  phones and the LCD show standings live). The TF card stays a later idea
+  for webapp hosting / image assets, out of the standings path.
+* Write volume trivial: tens of small writes per party vs decades of NVS
+  wear headroom.
+
+### Still true from the old deferred list
+
+* Latency: WS hub first (50–100 ms, equal for both players — fair); native
+  UDP apps are the later low-latency upgrade if a game ever needs it. One
+  radio during play — WiFi only, BLE off.
+* Wiring: inject 5 V+GND at each panel root (front, back, wing roots) —
+  don't chain power through the wings to reach the back panel.
+* Future game candidates (content, additive): mini-Tetris on the 5-wide
+  well, battleship-like with hidden info in the referee, dual snake / stack
+  tower. Ghost AI (referee plays an empty seat) is the first post-slice
+  feature.
+
+## Bench verification
+
+### Phase 6 — drawing (2026-12-09, complete)
+
+* [x] Flick flips pages both ways; slow drags still draw the trail
+* [x] Play view shows `drawing 1/1`; START inverts while pressed
 * [x] START enters drawing, demo turns off, animation resumes on exit
 * [x] Finger paints the mirrored canvas on both panels — bench-verified
       2026-12-09: `cellX` needed the inversion (drawing mirrored without it),
@@ -144,8 +279,35 @@ also advance in the mode frame loop, matching the animation loop's time base.
       even when drawn on — fixed by mapping bands over the exclusive size
       (172/320) instead of the last index (171/319), which had squeezed the
       extreme cell to one LCD pixel of touch range
-* [ ] ✕ tap exits; a stroke dragging through the corner does not
-* [ ] BOOT exits
+* [x] ✕ tap exits; a stroke dragging through the corner does not
+* [x] BOOT exits
 * [x] Wings glow faintly while drawing runs (hue color at L = 0.1) —
       implemented in the final drawing mode, 2026-12-09
-* [ ] Settings sliders still work from the animations page
+* [x] Settings sliders still work from the animations page
+
+### Phase 7 — arena slice (open)
+
+* [ ] `modes[]` gains `pong`; play view shows it after drawing; START
+      handover works (demo off, LCD/touch handed over)
+* [ ] Entering pong boots softAP **HONK**; leaving the mode stops the radio;
+      the last animation resumes
+* [ ] Webapp loads at `honk.local` (phone + laptop); WS connects on port 80
+* [ ] WiFi QR on the LCD lobby joins a phone to HONK in one scan
+* [ ] Seat URLs `/front` + `/back` land the right phones in the right seats;
+      a third phone gets the read-only lobby
+* [ ] Name entry: ≤5 chars enforced; localStorage dropdown persists;
+      device-served names appear; "MAX" merges with "max"
+* [ ] READY: the game starts only when both players arm; rematch re-arms
+      through READY
+* [ ] ControllerStream: press/release events reach the game with the right
+      seat and referee-receipt `ms`
+* [ ] pong (user's items): paddles answer left/right; powerhit window feels
+      right; first-to-5 ends the game; P2's panel shows the 180° view; wings
+      run the game's animations
+* [ ] `arena.win(seat)` → banner → +1 in the standings → READY/lobby per
+      seat occupancy
+* [ ] Standings survive a power pull (NVS); top-5 shows on LCD lobby + webapp
+* [ ] Disconnect mid-game → immediate void, no +1, lobby resumes
+* [ ] ✕/BOOT exits from any phase; `late` cap + backlight still follow
+      `config.late` during the arena
+* [ ] Demo never selects pong (existing rule)
