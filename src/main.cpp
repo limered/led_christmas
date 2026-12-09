@@ -257,5 +257,5 @@ void modeFrame()
   }
 
   renderer.framesSinceStart++;
-  renderer.timeSinceStart += 1.0 / fps;
+  renderer.timeSinceStart += dt;
 }
