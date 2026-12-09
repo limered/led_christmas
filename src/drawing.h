@@ -1,9 +1,9 @@
 #pragma once
-#include <Arduino.h>
-#include "touch_stream.h"
-#include "renderer.h"
-#include "my_colors.h"
 #include "lcd.h"
+#include "my_colors.h"
+#include "renderer.h"
+#include "touch_stream.h"
+#include <Arduino.h>
 
 // Drawing — interactive mode stub (Phase 6 step 1). THE FRAMEWORK (modes.h /
 // ui.h / main.cpp) hands this contract over; everything inside the namespace
@@ -26,82 +26,100 @@
 //     layout::WING_R_START / layout::WING_L_START (the framework leaves them
 //     to decay dark while a mode runs)
 //
-// Tunables marked BENCH: the LCD->canvas mapping orientation needs the panel
-// serpentine re-check (MIGRATION.md §6) — flip constants until drawn cells
-// land where the finger is, on both panels.
+// LCD->canvas mapping verified on the bench (2026-12-09): x inverted
+// (the drawing mirrored without it), y upright.
 
 extern Renderer renderer; // defined in main.cpp
 
-namespace drawing
-{
-  // ---- back buffer: the drawing survives mode switches until erased ----
-  bool painted[layout::PANEL_W][layout::PANEL_H] = {};
-  RgbColor cellColor[layout::PANEL_W][layout::PANEL_H];
+namespace drawing {
+// ---- back buffer: the drawing survives mode switches until erased ----
+bool painted[layout::PANEL_W][layout::PANEL_H] = {};
+RgbColor cellColor[layout::PANEL_W][layout::PANEL_H];
 
-  // ---- LCD -> canvas mapping (BENCH: verify orientation) ----
-  inline int16_t cellX(int16_t lcdX)
-  {
-    return map(lcdX, 0, 171, 0, layout::PANEL_W - 1);
-  }
-  inline int16_t cellY(int16_t lcdY)
-  {
-    // LCD y runs down; the canvas y runs bottom->top (upright show)
-    return layout::PANEL_H - 1 - map(lcdY, 0, 319, 0, layout::PANEL_H - 1);
-  }
+// ---- LCD -> canvas mapping (bench-verified 2026-12-09: x needs the
+// inversion — the drawing mirrored without it; y upright. Bands map over
+// the exclusive size (172/320), NOT the last index: map() truncates, so an
+// input max of 171/319 squeezes the extreme cell down to a single LCD
+// pixel — the rightmost column only lit at lcdX == 171.) ----
+inline int16_t cellX(int16_t lcdX) {
+  return layout::PANEL_W - 1 - map(lcdX, 0, 172, 0, layout::PANEL_W);
+}
+inline int16_t cellY(int16_t lcdY) {
+  // LCD y runs down; the canvas y runs bottom->top (upright show)
+  return layout::PANEL_H - 1 - map(lcdY, 0, 320, 0, layout::PANEL_H);
+}
 
-  // Redraw the whole buffer onto the mirrored canvas.
-  inline void blit()
-  {
-    for (uint8_t x = 0; x < layout::PANEL_W; x++)
-      for (uint8_t y = 0; y < layout::PANEL_H; y++)
-        if (painted[x][y])
-          renderer.setPixel(x, y, cellColor[x][y]);
-  }
+// Redraw the whole buffer onto the mirrored canvas.
+inline void blit() {
+  for (uint8_t x = 0; x < layout::PANEL_W; x++)
+    for (uint8_t y = 0; y < layout::PANEL_H; y++)
+      if (painted[x][y])
+        renderer.setPixel(x, y, cellColor[x][y]);
+}
 
-  inline void paint(int16_t cx, int16_t cy)
-  {
-    if (cx < 0 || cx >= layout::PANEL_W || cy < 0 || cy >= layout::PANEL_H)
-      return;
-    painted[cx][cy] = true;
-    cellColor[cx][cy] = hueShiftColor; // frozen at paint time
-    renderer.setPixel(cx, cy, cellColor[cx][cy]);
-  }
-
-  // ---- contract ----
-  inline void begin()
-  {
-    // Take over the LCD: minimal control canvas for now (erase UI and
-    // anything richer is the user's to add). The framework draws the exit
-    // button on top after every tick.
-    lcd->fillScreen(0x000000U);
-    lcd->setTextSize(2);
-    lcd->setTextColor(0xFFFF, 0x0000);
-    lcd->setCursor(6, 6);
-    lcd->print("drawing");
-    lcd->setTextSize(1);
-    lcd->setTextColor(0x4A69, 0x0000);
-    lcd->setCursor(6, 300);
-    lcd->print("draw with your finger");
-
-    blit(); // re-entering with an old drawing? show it again
-  }
-
-  inline void tick(TouchStream &ts, float dt)
-  {
-    (void)dt;
-    blit(); // persistence comes from the buffer, not the strip
-
-    TouchEvent e;
-    while (ts.next(e))
-    {
-      if (e.kind == TouchEventKind::Press || e.kind == TouchEventKind::Move)
-        paint(cellX(e.x), cellY(e.y));
-    }
-  }
-
-  inline void end()
-  {
-    // Keep the buffer: re-entering drawing resumes the picture. Clearing it
-    // is the deletion mode's job (user-built).
+void colorWings(){
+  HslColor wingColor = hueShiftColor; 
+  wingColor.L = 0.1f;
+  for (uint8_t x = 0; x < 40; x++){
+    renderer.setChain(x + 50, wingColor);
+    renderer.setChain(x + 150, wingColor);
   }
 }
+
+inline void paint(int16_t cx, int16_t cy, HslColor color) {
+  if (cx < 0 || cx >= layout::PANEL_W || cy < 0 || cy >= layout::PANEL_H)
+    return;
+  painted[cx][cy] = true;
+  cellColor[cx][cy] = color; // frozen at paint start time
+}
+
+inline void clear() {
+  for (uint8_t x = 0; x < layout::PANEL_W; x++)
+    for (uint8_t y = 0; y < layout::PANEL_H; y++) {
+      painted[x][y] = false;
+      cellColor[x][y] = black;
+    };
+}
+
+// ---- contract ----
+inline void begin() {
+  // Take over the LCD: minimal control canvas for now (erase UI and
+  // anything richer is the user's to add). The framework draws the exit
+  // button on top after every tick.
+  lcd->fillScreen(0x000000U);
+  lcd->setTextSize(2);
+  lcd->setTextColor(0xFFFF, 0x0000);
+  lcd->setCursor(6, 6);
+  lcd->print("drawing");
+  lcd->setTextSize(1);
+  lcd->setTextColor(0x4A69, 0x0000);
+  lcd->setCursor(6, 300);
+  lcd->print("draw with your finger");
+
+  blit(); // re-entering with an old drawing? show it again
+}
+
+auto color = black;
+void tick(TouchStream &ts, float dt) {
+  (void)dt;
+
+
+  TouchEvent e;
+  while (ts.next(e)) {
+    if (e.kind == TouchEventKind::Press){
+      color = hueShiftColor; // set the color on first touch
+    }
+    if (e.kind == TouchEventKind::Press || e.kind == TouchEventKind::Move)
+      paint(cellX(e.x), cellY(e.y), color);
+  }
+
+  colorWings();
+
+  blit(); // persistence comes from the buffer, not the strip
+}
+
+inline void end() {
+  // clear buffer
+  clear();
+}
+} // namespace drawing

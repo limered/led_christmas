@@ -92,8 +92,9 @@ ships a minimal stub):
 
 * Finger position paints the 5×10 mirrored canvas — both panels show it.
 * A **back buffer** holds the drawing; every tick redraws it, so strokes
-  persist regardless of the fade slider, and survive leaving/re-entering the
-  mode until erased.
+  persist regardless of the fade slider. It is cleared when the mode ends
+  (`end()` calls `clear()`), so the drawing lives only while the mode runs —
+  remove that one call to make drawings survive re-entry instead.
 * Stroke color = `hueShiftColor` at paint time: the hue drift cycles the
   color while you draw and each cell **freezes** at the color it had. The hue
   slider is the drift speed (0 = monochrome) — no color picker UI.
@@ -124,8 +125,12 @@ ships a minimal stub):
 * [ ] Flick flips pages both ways; slow drags still draw the trail
 * [ ] Play view shows `drawing 1/1`; START inverts while pressed
 * [ ] START enters drawing, demo turns off, animation resumes on exit
-* [ ] Finger paints the mirrored canvas on both panels (orientation per the
-      `cellX`/`cellY` BENCH constants in drawing.h — flip if mirrored wrong)
+* [x] Finger paints the mirrored canvas on both panels — bench-verified
+      2026-12-09: `cellX` needed the inversion (drawing mirrored without it),
+      `cellY` upright; a follow-up finding — the rightmost column stayed dark
+      even when drawn on — fixed by mapping bands over the exclusive size
+      (172/320) instead of the last index (171/319), which had squeezed the
+      extreme cell to one LCD pixel of touch range
 * [ ] ✕ tap exits; a stroke dragging through the corner does not
 * [ ] BOOT exits
 * [ ] Wings decay dark while the stub runs; settings sliders still work from
