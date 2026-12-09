@@ -3,24 +3,42 @@
 #include "config.h"
 #include "lcd.h"
 #include "touch.h"
+#include "touch_stream.h"
+#include "modes.h"
 
-// Phase 4 PoC: touchscreen UI with left/right buttons that enumerate the 1D
-// animation stack, plus a settings view (cogwheel) holding the global config
-// controls — speed / fade / hue sliders and the special/demo/late checkboxes.
-// The config is global: switching animations never touches it, and changes
-// made on the settings page apply to all animations. Drawing uses Arduino_GFX's
-// builtin GLCD font (6x8 cell) with size scaling; centering is computed
-// manually (no text-datum feature).
+// Touchscreen UI (Phase 6): top-level pages selected by a horizontal flick
+// on the free info area, plus the framework side of interactive modes.
 //
-// Animation view (portrait 172x320):
-//   header  y 0..27    "led_christmas" + demo tag while demo mode is on
-//   info    y 30..222  "n/10" counter, big animation name, fingertip dot trail
-//   buttons y 240..315  "<" prev, cogwheel (settings), ">" next — 50 px each
-// Settings view:
-//   header  y 0..27    "settings" + demo tag
-//   sliders y 34..174   speed / fade / hue (label+value row, 16 px track)
-//   checks  y 186..222  special / demo / late
-//   back    y 232..307  full-width "back" button
+// Pages (portrait 172x320):
+//   Animation view
+//     header  y 0..27    "led_christmas" + demo tag while demo mode is on
+//     info    y 30..222  "n/23" counter, big animation name, fingertip trail
+//     buttons y 240..315  "<" prev, cogwheel (settings), ">" next — 50 px each
+//   Play view — same layout, one entry per interactive mode (modes.h registry):
+//     header "play", counter "n/m", big mode name, center button = START
+//   Settings view (cogwheel from the animation page): speed / fade / hue
+//     sliders, special/demo/late checkboxes, full-width back button. Global
+//     config: applies to all animations; interactive modes read fade/speed
+//     through the framework and own their other behavior.
+//
+// Input model: touch polls (~2 ms) feed touchStream, which normalizes them
+// into Press/Move/Release events (settle-window semantics from Phase 4).
+// Page handlers act on events; button zones latch at the press edge, so
+// re-fire jitter can never re-evaluate a zone mid-touch (the class of bug
+// behind the old spurious-settings opens, whose root cause — power-draw
+// freezing the UI — was fixed separately on the bench).
+//
+// Flick: a horizontal drag on the free info area that covers FLICK_MIN_DIST
+// px within FLICK_MAX_MS, horizontally dominant, flips between the animation
+// and play pages. Slow drags keep the fingertip trail.
+//
+// While a mode runs (modeRunning, set by main.cpp): this class stops acting
+// as a menu. It keeps polling at ~2 ms, feeds touchStream for the mode's
+// tick to drain, owns the exit button — a clean tap in the top-right corner
+// sets exitRequest (BOOT button does the same) — and draws that button over
+// the mode's screen after every tick (drawExitOverlay). Taps starting in the
+// exit zone never reach the mode (touchStream pressFilter).
+
 namespace ui_colors
 {
   constexpr uint16_t BG = 0x0000;       // black
@@ -39,7 +57,7 @@ namespace ui_colors
 
 namespace ui_geometry
 {
-  // Animation view
+  // Shared page geometry (animation + play views)
   constexpr uint16_t HEADER_H = 28;
   constexpr uint16_t INFO_TOP = 31;
   constexpr uint16_t INFO_BOTTOM = 222;
@@ -55,8 +73,20 @@ namespace ui_geometry
   constexpr uint16_t BTN_ZONE_L = 58; // hit zones meet at the gap midpoints
   constexpr uint16_t BTN_ZONE_R = 116;
 
+  // Flick pager (BENCH: tune against real flicks)
+  constexpr uint16_t FLICK_MIN_DIST = 40; // px of horizontal travel
+  constexpr uint16_t FLICK_MAX_MS = 400;  // whole-gesture time budget
+
+  // Exit button (framework-owned while a mode runs; touch zone > glyph)
+  constexpr int16_t EXIT_X = 144, EXIT_Y = 2, EXIT_W = 26, EXIT_H = 26;
+  const TouchZone EXIT_ZONE = {142, 0, 30, 30};
+
+  // BOOT button (GPIO0, strapping pin; LOW while pressed) as the hardware
+  // exit. Confirmed after BOOT_CONFIRM_MS of continuity to debounce.
+  constexpr uint8_t BOOT_PIN = 0;
+  constexpr uint16_t BOOT_CONFIRM_MS = 50;
+
   // Settings view
-  constexpr uint16_t SET_HDR_H = 28;
   constexpr uint16_t SET_SLIDER0_Y = 34; // three 44 px blocks: 34, 82, 130
   constexpr uint16_t SET_SLIDER_STEP = 48;
   constexpr uint16_t SLIDER_BLOCK_H = 44;
@@ -70,95 +100,145 @@ namespace ui_geometry
 class Ui
 {
 public:
+  bool exitRequest = false; // set here, consumed+cleared by main
+  int8_t playRequest = -1;  // set by START, consumed+cleared by main (-1 none)
+
   inline void begin()
   {
-    drawAll();
+    drawPage();
   }
 
-  // Poll the touch panel and dispatch by view. Idle cost: one GPIO read
-  // (touch.read gates on the latched INT edge / INT level).
-  //
-  // Hold behavior on the animation view: the chip re-fires INT while a finger
-  // stays on the panel, so a hold arrives as rapid press/release cycles.
-  // Actions are rate-limited to one step per REPEAT_INTERVAL_MS (hold = slow
-  // enumeration), and the pressed highlight clears only after the finger has
-  // been up for SETTLE_MS so the visual does not flicker with the re-fires.
-  // After a view switch the active touch is swallowed until it settles, so it
-  // cannot leak into the other view's controls.
+  // Poll the touch panel and dispatch. Called at ~2 ms inside the frame
+  // delay (a 13 fps frame is ~77 ms — level-polling once per frame missed
+  // most taps, the Phase 4 lesson).
   inline void service()
   {
     TouchPoint t;
     bool down = touch.read(t);
+    touchStream.feed(down, t.x, t.y);
 
-    // Animation view follows external changes (demo-mode cycling).
-    if (view == View::Animation &&
-        (config.animationIndex != drawnIndex || config.demo != drawnDemo))
-    {
-      if (config.demo != drawnDemo)
-        drawHeader();
-      drawInfo();
-    }
+    pollBoot();
 
-    if (swallow)
+    if (modeRunning)
     {
-      if (down)
-        lastDownMs = millis();
-      else if (pressActive && millis() - lastDownMs > SETTLE_MS)
+      // Menu duties while a mode owns the screen: the exit tap and the
+      // swallow of the touch that started the mode. Everything else stays
+      // in the stream for the mode's tick to drain.
+      if (touchStream.takeTap())
+        exitRequest = true;
+      if (swallowTouch)
       {
-        swallow = false;
-        pressActive = false;
-        wasDown = false;
-        settingsActionDone = false;
-        settingsPressZone = 0;
+        TouchEvent e;
+        while (touchStream.next(e))
+          if (e.kind == TouchEventKind::Release)
+          {
+            swallowTouch = false;
+            break;
+          }
       }
       return;
     }
 
-    if (view == View::Animation)
-      serviceAnimationTouch(t, down);
+    followExternalChanges();
+
+    TouchEvent e;
+    while (touchStream.next(e))
+      handlePageEvent(e);
+
+    // Hold-to-repeat on prev/next, paced (the old re-fire-driven repeat,
+    // now time-based — the stream emits one Press per physical touch).
+    if (heldZone && heldZone != 2 && touchStream.down())
+      actButton(heldZone);
+  }
+
+  // main.cpp hands the screen over to a mode / takes it back.
+  inline void setModeRunning(bool running)
+  {
+    modeRunning = running;
+    touchStream.pressFilter = running ? &Ui::exitZoneFilter : nullptr;
+    if (running)
+    {
+      // The touch that started the mode may still be down — swallow its
+      // tail so its moves never reach the mode.
+      swallowTouch = touchStream.down();
+    }
     else
-      serviceSettingsTouch(t, down);
+    {
+      // Back to the play view: fresh page state. A stray touch still down
+      // has no owner here (its move/release events are ignored).
+      swallowTouch = false;
+      heldZone = 0;
+      pressActiveFree = false;
+      settingsPressZone = 0;
+      settingsActionDone = false;
+      drawPage();
+    }
+  }
+
+  // Redraw the exit button over the mode's screen (call after each tick so
+  // the mode cannot paint over it).
+  inline void drawExitOverlay()
+  {
+    lcd->fillRect(ui_geometry::EXIT_X, ui_geometry::EXIT_Y,
+                  ui_geometry::EXIT_W, ui_geometry::EXIT_H, ui_colors::BG);
+    lcd->drawLine(ui_geometry::EXIT_X + 6, ui_geometry::EXIT_Y + 6,
+                  ui_geometry::EXIT_X + ui_geometry::EXIT_W - 7,
+                  ui_geometry::EXIT_Y + ui_geometry::EXIT_H - 7, ui_colors::TEXT);
+    lcd->drawLine(ui_geometry::EXIT_X + ui_geometry::EXIT_W - 7,
+                  ui_geometry::EXIT_Y + 6,
+                  ui_geometry::EXIT_X + 6,
+                  ui_geometry::EXIT_Y + ui_geometry::EXIT_H - 7, ui_colors::TEXT);
   }
 
 private:
-  enum class View : uint8_t
+  enum class Page : uint8_t
   {
     Animation,
+    Play,
     Settings
   };
 
-  // One animation step per press; while held, at most one per interval.
-  static constexpr uint32_t REPEAT_INTERVAL_MS = 200;
-  // The finger counts as released once it has been up this long (the chip
-  // re-fires INT in quick bursts while held; shorter up-gaps are ignored).
-  static constexpr uint32_t SETTLE_MS = 100;
+  static constexpr uint32_t REPEAT_INTERVAL_MS = 200; // hold-repeat pacing
 
-  View view = View::Animation;
-  bool swallow = false;
-  bool wasDown = false;
-  bool pressActive = false; // a press is in play until the finger settles up
-  uint32_t lastDownMs = 0;
-  bool lastPressOnButton = false;
-  uint8_t heldButtonDrawn = 0; // 0 none, 1 left, 2 center, 3 right
+  Page page = Page::Animation;
+  bool modeRunning = false;
+  bool swallowTouch = false;      // drop events until the touch settles
+  uint8_t heldZone = 0;           // latched at press: 0 none, 1 left, 2 center, 3 right
+  bool pressActiveFree = false;   // a free-area press (trail/flick) is in play
+  int16_t pressX = 0, pressY = 0; // flick origin
+  uint32_t pressMs = 0;
   uint32_t lastActionMs = 0;
-  bool settingsActionDone = false; // one toggle/back action per physical touch
-  uint8_t settingsPressZone = 0;   // 0 none, 1..3 sliders, 4 checks, 5 back
-  int16_t lastDotX = -1, lastDotY = -1;
+  uint8_t modeIndex = 0;        // play view selection (runtime-only)
+  uint8_t settingsPressZone = 0; // 0 none, 1..3 sliders, 4 checks, 5 back
+  bool settingsActionDone = false;
   int16_t drawnIndex = -1;
   bool drawnDemo = false;
+  uint32_t bootLowMs = 0;
 
-  // A button press switches demo mode off: the demo random walk would
-  // otherwise re-randomize the animation (and its params) every ~15 s and
-  // fight the manual selection.
-  inline void selectPrev()
+  // ---- actions ----
+  // A button press switches demo mode off on the animation page: the demo
+  // random walk would otherwise re-randomize the animation every ~15 s and
+  // fight the manual selection. Starting a mode does the same (a running
+  // demo would keep flipping animations behind the play view's back).
+  inline void selectPrevAnimation()
   {
     config.demo = false;
     config.animationIndex = (config.animationIndex + animation_count - 1) % animation_count;
   }
-  inline void selectNext()
+  inline void selectNextAnimation()
   {
     config.demo = false;
     config.animationIndex = (config.animationIndex + 1) % animation_count;
+  }
+  inline void stepMode(int8_t dir)
+  {
+    modeIndex = (modeIndex + mode_count + dir) % mode_count;
+    drawInfo();
+  }
+  inline void startMode()
+  {
+    config.demo = false;
+    playRequest = (int8_t)modeIndex; // main starts it
   }
 
   // Hold-repeat pacing: true at most once per REPEAT_INTERVAL_MS.
@@ -178,189 +258,238 @@ private:
            y <= ui_geometry::BTN_TOP + ui_geometry::BTN_H + 8;
   }
 
-  // ---- animation view touch ----
-  inline void serviceAnimationTouch(TouchPoint &t, bool down)
+  // ---- page event handlers ----
+  inline void handlePageEvent(TouchEvent &e)
   {
-    if (down)
+    if (swallowTouch)
     {
-      lastDownMs = millis();
-      pressActive = true;
-      if (!wasDown)
-      {
-        // Press edge — also the repeat mechanism while held (each brief
-        // up-gap re-arms this branch on the next read).
-        wasDown = true;
-        if (inButtonBand(t.y))
-        {
-          lastPressOnButton = true;
-          if (t.x < ui_geometry::BTN_ZONE_L)
-          {
-            if (paced())
-              selectPrev();
-            markHeld(1);
-          }
-          else if (t.x < ui_geometry::BTN_ZONE_R)
-          {
-            openSettings();
-            return;
-          }
-          else
-          {
-            if (paced())
-              selectNext();
-            markHeld(3);
-          }
-        }
-        else
-        {
-          lastPressOnButton = false;
-        }
-      }
-      else if (!lastPressOnButton)
-      {
-        // Fingertip trail while dragging over the free info area.
-        if (t.y > ui_geometry::INFO_TOP && t.y < ui_geometry::INFO_BOTTOM &&
-            (t.x != lastDotX || t.y != lastDotY))
-        {
-          lastDotX = t.x;
-          lastDotY = t.y;
-          lcd->fillCircle(t.x, t.y, 4, ui_colors::FINGER);
-        }
-      }
+      // A view switch happened mid-touch: ignore it until it settles.
+      if (e.kind == TouchEventKind::Release)
+        swallowTouch = false;
+      return;
     }
-    else if (pressActive && millis() - lastDownMs > SETTLE_MS)
+
+    switch (e.kind)
     {
-      // Settled release: the finger has been up for SETTLE_MS. Keyed on
-      // pressActive (not wasDown) — wasDown clears on the first up-poll so
-      // hold re-fires count as fresh press edges.
-      pressActive = false;
-      if (heldButtonDrawn)
-      {
-        heldButtonDrawn = 0;
-        drawButtons(); // un-highlight
-      }
-      else
-      {
-        drawInfo(); // wipe the fingertip trail
-      }
+    case TouchEventKind::Press:
+      onPress(e);
+      break;
+    case TouchEventKind::Move:
+      onMove(e);
+      break;
+    case TouchEventKind::Release:
+      onRelease(e);
+      break;
     }
-    wasDown = down;
+  }
+
+  inline void onPress(TouchEvent &e)
+  {
+    if (page == Page::Settings)
+    {
+      // Zone semantics: latched once per physical touch — a drifting finger
+      // cannot retrigger a control (settings always worked this way).
+      settingsActionDone = false;
+      settingsPressZone = zoneAt(e.x, e.y);
+      if (settingsPressZone == 5)
+      {
+        closeSettings();
+        return;
+      }
+      if (settingsPressZone == 4)
+      {
+        if (!settingsActionDone)
+        {
+          settingsActionDone = true;
+          toggleCheck(e.x);
+        }
+        return;
+      }
+      if (settingsPressZone >= 1 && settingsPressZone <= 3)
+        scrubSlider(settingsPressZone - 1, e.x);
+      return;
+    }
+
+    if (inButtonBand(e.y))
+    {
+      heldZone = e.x < ui_geometry::BTN_ZONE_L ? 1
+               : e.x < ui_geometry::BTN_ZONE_R ? 2
+                                               : 3;
+      markHeld(heldZone);
+      actButton(heldZone);
+      return;
+    }
+
+    // Free info area: fingertip trail + flick tracking.
+    pressActiveFree = true;
+    pressX = e.x;
+    pressY = e.y;
+    pressMs = e.ms;
+    drawDot(e.x, e.y);
+  }
+
+  inline void onMove(TouchEvent &e)
+  {
+    if (page == Page::Settings)
+    {
+      if (settingsPressZone >= 1 && settingsPressZone <= 3)
+        scrubSlider(settingsPressZone - 1, e.x);
+      return;
+    }
+    if (heldZone)
+      return; // zone latched at press: drift does nothing
+    if (pressActiveFree)
+      drawDot(e.x, e.y);
+  }
+
+  inline void onRelease(TouchEvent &e)
+  {
+    if (page == Page::Settings)
+    {
+      settingsPressZone = 0;
+      settingsActionDone = false;
+      return;
+    }
+    if (heldZone)
+    {
+      heldZone = 0;
+      drawButtons(); // un-highlight
+      return;
+    }
+    if (pressActiveFree)
+    {
+      pressActiveFree = false;
+      int16_t dx = e.x - pressX, dy = e.y - pressY;
+      uint32_t dur = e.ms - pressMs;
+      if (abs(dx) >= ui_geometry::FLICK_MIN_DIST && dur <= ui_geometry::FLICK_MAX_MS &&
+          abs(dx) > 2 * abs(dy))
+      {
+        switchPage();
+        return;
+      }
+      drawInfo(); // wipe the fingertip trail
+    }
+  }
+
+  inline void actButton(uint8_t zone)
+  {
+    if (page == Page::Animation)
+    {
+      if (zone == 1 && paced())
+        selectPrevAnimation();
+      else if (zone == 3 && paced())
+        selectNextAnimation();
+      else if (zone == 2)
+        openSettings();
+    }
+    else if (page == Page::Play)
+    {
+      if (zone == 1 && paced())
+        stepMode(-1);
+      else if (zone == 3 && paced())
+        stepMode(1);
+      else if (zone == 2)
+        startMode();
+    }
   }
 
   inline void markHeld(uint8_t side) // 1 left, 2 center, 3 right
   {
-    if (heldButtonDrawn != side)
+    if (heldZone != side)
     {
-      if (heldButtonDrawn) // stale highlight from a prior tap
+      if (heldZone) // stale highlight from a prior tap
         drawButtons();
-      heldButtonDrawn = side;
+      heldZone = side;
       drawButton(side - 1, true);
     }
   }
 
-  // ---- settings view touch ----
-  // Zone semantics: the zone is captured once per physical touch (sticky
-  // until it settles) — the chip re-fires INT while held, and recomputing
-  // the zone on those re-fires would let a drifting finger trigger a
-  // checkbox. Checkboxes and back act exactly once per touch; sliders scrub
-  // on every poll (edge polls included — with the re-fire cycles, waiting
-  // for consecutive down-polls would almost never scrub).
-  inline void serviceSettingsTouch(TouchPoint &t, bool down)
+  inline void drawDot(int16_t x, int16_t y)
   {
-    if (down)
-    {
-      lastDownMs = millis();
-      pressActive = true;
-      if (!wasDown)
-      {
-        wasDown = true;
-        if (settingsPressZone == 0)
-          settingsPressZone = zoneAt(t);
-
-        if (settingsPressZone == 5) // back
-        {
-          if (!settingsActionDone)
-          {
-            settingsActionDone = true;
-            goAnimation();
-            return;
-          }
-        }
-        else if (settingsPressZone == 4) // checkboxes: one toggle per touch
-        {
-          if (!settingsActionDone)
-          {
-            settingsActionDone = true;
-            uint8_t i = t.x < 57 ? 0 : (t.x < 114 ? 1 : 2);
-            if (i == 0)
-              config.useHsl = !config.useHsl;
-            else if (i == 1)
-              config.demo = !config.demo;
-            else
-              config.late = !config.late;
-            drawChecks();
-          }
-        }
-      }
-      if (settingsPressZone >= 1 && settingsPressZone <= 3) // slider scrub
-      {
-        uint8_t i = settingsPressZone - 1;
-        int before = sliderInt(i);
-        float frac = (t.x - ui_geometry::TRACK_X) / (float)(ui_geometry::TRACK_W - 1);
-        setSliderFrac(i, frac);
-        if (sliderInt(i) != before)
-          drawSlider(i);
-      }
-    }
-    else if (pressActive && millis() - lastDownMs > SETTLE_MS)
-    {
-      pressActive = false;
-      settingsActionDone = false;
-      settingsPressZone = 0;
-    }
-    wasDown = down;
+    lcd->fillCircle(x, y, 4, ui_colors::FINGER);
   }
 
+  // ---- settings helpers ----
   // Which settings control the touch started in.
-  inline uint8_t zoneAt(TouchPoint &t)
+  inline uint8_t zoneAt(int16_t x, int16_t y)
   {
-    if (t.y >= ui_geometry::SET_BACK_TOP - 4)
+    if (y >= ui_geometry::SET_BACK_TOP - 4)
       return 5;
-    if (t.y >= ui_geometry::SET_CHECK_Y - 4 && t.y <= ui_geometry::SET_CHECK_Y + 34)
+    if (y >= ui_geometry::SET_CHECK_Y - 4 && y <= ui_geometry::SET_CHECK_Y + 34)
       return 4;
     for (uint8_t i = 0; i < 3; i++)
     {
-      int16_t y = sliderY(i);
-      if (t.y >= y - 2 && t.y <= y + ui_geometry::SLIDER_BLOCK_H)
+      int16_t sy = sliderY(i);
+      if (y >= sy - 2 && y <= sy + ui_geometry::SLIDER_BLOCK_H)
         return i + 1;
     }
     return 0;
   }
 
+  inline void toggleCheck(int16_t x)
+  {
+    uint8_t i = x < 57 ? 0 : (x < 114 ? 1 : 2);
+    if (i == 0)
+      config.useHsl = !config.useHsl;
+    else if (i == 1)
+    {
+      config.demo = !config.demo;
+      drawHeader(); // keep the header tag honest (the old code left it stale)
+    }
+    else
+      config.late = !config.late;
+    drawChecks();
+  }
+
+  inline void scrubSlider(uint8_t i, int16_t x)
+  {
+    int before = sliderInt(i);
+    float frac = (x - ui_geometry::TRACK_X) / (float)(ui_geometry::TRACK_W - 1);
+    setSliderFrac(i, frac);
+    if (sliderInt(i) != before)
+      drawSlider(i);
+  }
+
   // ---- view switching ----
-  // Both transitions reset the settings touch state: a stale press zone
-  // (e.g. "back") leaking into the next settings visit made every touch
-  // there close the view again.
   inline void openSettings()
   {
-    view = View::Settings;
+    page = Page::Settings;
     settingsActionDone = false;
     settingsPressZone = 0;
     drawSettings();
-    swallow = true;
-    pressActive = true;
-    lastDownMs = millis();
+    swallowTouch = true; // the cog press is still in play
   }
 
-  inline void goAnimation()
+  inline void closeSettings()
   {
-    view = View::Animation;
+    page = Page::Animation;
     settingsActionDone = false;
     settingsPressZone = 0;
-    drawAll();
-    swallow = true;
-    pressActive = true;
-    lastDownMs = millis();
+    drawPage();
+    swallowTouch = true; // the back press is still in play
+  }
+
+  inline void switchPage()
+  {
+    page = page == Page::Animation ? Page::Play : Page::Animation;
+    drawPage();
+  }
+
+  // Keep the visible page honest about external changes (demo-mode cycling).
+  inline void followExternalChanges()
+  {
+    if (page == Page::Animation &&
+        (config.animationIndex != drawnIndex || config.demo != drawnDemo))
+    {
+      if (config.demo != drawnDemo)
+        drawHeader();
+      drawInfo();
+    }
+    else if (page == Page::Play && config.demo != drawnDemo)
+    {
+      drawnDemo = config.demo;
+      drawHeader();
+    }
   }
 
   // ---- config <-> slider mapping ----
@@ -420,8 +549,13 @@ private:
   }
 
   // ---- drawing ----
-  inline void drawAll()
+  inline void drawPage()
   {
+    if (page == Page::Settings)
+    {
+      drawSettings();
+      return;
+    }
     lcd->fillScreen(ui_colors::BG);
     drawHeader();
     drawInfo();
@@ -433,10 +567,13 @@ private:
     lcd->fillRect(0, 0, 172, ui_geometry::HEADER_H, ui_colors::BG);
     lcd->drawFastHLine(0, ui_geometry::HEADER_H, 172, ui_colors::DIVIDER);
 
+    const char *title = page == Page::Play     ? "play"
+                        : page == Page::Settings ? "settings"
+                                                 : "led_christmas";
     lcd->setTextSize(1);
     lcd->setTextColor(ui_colors::HEADER, ui_colors::BG);
     lcd->setCursor(6, ui_geometry::HEADER_H / 2 - 4);
-    lcd->print("led_christmas");
+    lcd->print(title);
     if (config.demo)
     {
       lcd->setTextColor(ui_colors::DEMO_TAG, ui_colors::BG);
@@ -466,29 +603,39 @@ private:
     lcd->fillRect(0, ui_geometry::INFO_TOP, 172,
                   ui_geometry::INFO_BOTTOM - ui_geometry::INFO_TOP, ui_colors::BG);
 
-    // Counter "n/10" — bench indices (10, 11) sit outside the enumeration.
     char counter[12];
-    if (config.animationIndex < animation_count)
-      snprintf(counter, sizeof(counter), "%u/%u", config.animationIndex + 1, animation_count);
+    const char *hint;
+    if (page == Page::Play)
+    {
+      snprintf(counter, sizeof(counter), "%u/%u", modeIndex + 1, mode_count);
+      hint = "< prev  start  next >";
+    }
     else
-      snprintf(counter, sizeof(counter), "test %u", config.animationIndex);
+    {
+      // Bench indices sit outside the enumeration.
+      if (config.animationIndex < animation_count)
+        snprintf(counter, sizeof(counter), "%u/%u", config.animationIndex + 1, animation_count);
+      else
+        snprintf(counter, sizeof(counter), "test %u", config.animationIndex);
+      hint = "< prev   cog   next >";
+    }
     drawCentered(counter, ui_geometry::COUNTER_Y, 2, ui_colors::TEXT, ui_colors::BG);
 
-    drawName();
+    const char *name = page == Page::Play
+                           ? modes[modeIndex].name
+                           : (config.animationIndex < animation_count
+                                  ? animation_names[config.animationIndex]
+                                  : "bench");
+    drawName(name);
 
-    drawCentered("< prev   cog   next >", ui_geometry::HINT_Y, 1, ui_colors::HINT, ui_colors::BG);
+    drawCentered(hint, ui_geometry::HINT_Y, 1, ui_colors::HINT, ui_colors::BG);
   }
 
-  // Animation name, wrapped at '_' boundaries to fit the screen (width
+  // Mode/animation name, wrapped at '_' boundaries to fit the screen (width
   // estimate: 6 px per char at scale 1). Tries the large size first and falls
   // back to the smaller one if a line still overflows.
-  inline void drawName()
+  inline void drawName(const char *name)
   {
-    // Bench indices (10, 11) have no entry in animation_names — show a
-    // placeholder instead of reading past the table.
-    const char *name = config.animationIndex < animation_count
-                           ? animation_names[config.animationIndex]
-                           : "bench";
     const uint8_t candidates[] = {3, 2};
     const int16_t maxWidth = 164;
 
@@ -573,7 +720,7 @@ private:
     drawButton(2, false);
   }
 
-  inline void drawButton(uint8_t which, bool pressed) // 0 left, 1 cog, 2 right
+  inline void drawButton(uint8_t which, bool pressed) // 0 left, 1 center, 2 right
   {
     static const uint16_t xs[3] = {ui_geometry::BTN_L_X, ui_geometry::BTN_C_X, ui_geometry::BTN_R_X};
     uint16_t x = xs[which];
@@ -581,6 +728,13 @@ private:
     uint16_t cy = y + ui_geometry::BTN_H / 2;
 
     lcd->fillRect(x - 2, y - 2, ui_geometry::BTN_W + 4, ui_geometry::BTN_H + 4, ui_colors::BG);
+
+    if (which == 1 && page == Page::Play)
+    {
+      drawStart(x, y, pressed);
+      return;
+    }
+
     uint16_t fill = pressed ? ui_colors::BTN_PRESSED : ui_colors::BTN_FILL;
     uint16_t edge = pressed ? ui_colors::BTN_PRESSED : ui_colors::BTN_EDGE;
     uint16_t glyph = pressed ? ui_colors::BG : ui_colors::BTN_ARROW;
@@ -593,6 +747,18 @@ private:
       lcd->fillTriangle(x + 12, cy - 14, x + 12, cy + 14, x + 36, cy, glyph); // points right
     else
       drawCog(x + ui_geometry::BTN_W / 2, cy, glyph, fill);
+  }
+
+  // Start button (play view center): green at rest, inverts while pressed.
+  inline void drawStart(uint16_t x, uint16_t y, bool pressed)
+  {
+    uint16_t cy = y + ui_geometry::BTN_H / 2;
+    uint16_t fill = pressed ? ui_colors::TEXT : ui_colors::BTN_PRESSED;
+    uint16_t glyph = pressed ? ui_colors::BTN_PRESSED : ui_colors::TEXT;
+    lcd->fillRect(x, y, ui_geometry::BTN_W, ui_geometry::BTN_H, fill);
+    lcd->drawRect(x, y, ui_geometry::BTN_W, ui_geometry::BTN_H, fill);
+    lcd->fillTriangle(x + 20, cy - 14, x + 20, cy + 14, x + 38, cy, glyph);
+    drawCentered("start", y + ui_geometry::BTN_H - 12, 1, glyph, fill, x + ui_geometry::BTN_W / 2);
   }
 
   // Cog glyph: ring + hole + 8 round teeth at 45 deg steps.
@@ -610,18 +776,7 @@ private:
   inline void drawSettings()
   {
     lcd->fillScreen(ui_colors::BG);
-    lcd->fillRect(0, 0, 172, ui_geometry::SET_HDR_H, ui_colors::BG);
-    lcd->drawFastHLine(0, ui_geometry::SET_HDR_H, 172, ui_colors::DIVIDER);
-    lcd->setTextSize(1);
-    lcd->setTextColor(ui_colors::HEADER, ui_colors::BG);
-    lcd->setCursor(6, ui_geometry::SET_HDR_H / 2 - 4);
-    lcd->print("settings");
-    if (config.demo)
-    {
-      lcd->setTextColor(ui_colors::DEMO_TAG, ui_colors::BG);
-      lcd->setCursor(166 - 4 * 6, ui_geometry::SET_HDR_H / 2 - 4);
-      lcd->print("demo");
-    }
+    drawHeader();
     for (uint8_t i = 0; i < 3; i++)
       drawSlider(i);
     drawChecks();
@@ -685,6 +840,35 @@ private:
     lcd->drawRect(4, y, 164, ui_geometry::SET_BACK_H, ui_colors::BTN_EDGE);
     lcd->fillTriangle(30, cy - 12, 30, cy + 12, 16, cy, ui_colors::BTN_ARROW);
     drawCentered("back", cy, 2, ui_colors::BTN_ARROW, ui_colors::BTN_FILL, 98);
+  }
+
+  // ---- exit input (framework-owned while a mode runs) ----
+  // Press filter for touchStream: the top-right corner belongs to the exit
+  // button; touches starting there never reach the mode.
+  static const TouchZone *exitZoneFilter(int16_t x, int16_t y)
+  {
+    return ui_geometry::EXIT_ZONE.contains(x, y) ? &ui_geometry::EXIT_ZONE : nullptr;
+  }
+
+  inline void pollBoot()
+  {
+    if (!modeRunning)
+    {
+      bootLowMs = 0;
+      return;
+    }
+    uint32_t now = millis();
+    if (digitalRead(ui_geometry::BOOT_PIN) == LOW)
+    {
+      if (bootLowMs == 0)
+        bootLowMs = now;
+      else if (now - bootLowMs >= ui_geometry::BOOT_CONFIRM_MS)
+        exitRequest = true;
+    }
+    else
+    {
+      bootLowMs = 0;
+    }
   }
 };
 
