@@ -1,14 +1,42 @@
-// #include "Animations.h"
 #include "animations1d.h"
 #include "my_colors.h"
 #include "config.h"
 #include "touch.h"
+#include "modes.h" // contract + registry (pulls drawing.h)
 #include "ui.h"
 #include "Animations.h"
 
 uint8_t fps = 30;
 // The 2D canvas: 5x10, mirrored to both panels (canvas decision 2026-12-07).
 Renderer renderer(layout::PANEL_W, layout::PANEL_H);
+
+// ---- mode state machine (Phase 6) ----
+// Two run states: the animation loop (today's behavior, config-driven) and
+// the active interactive mode (registry in modes.h). main owns the switch;
+// ui owns the input and asks for transitions:
+//   ui.playRequest  set by the play view's START -> startSelectedMode()
+//   ui.exitRequest  set by the exit tap (top-right corner) or BOOT -> stopMode()
+// Mode state is runtime-only: boot always lands on the animations page with
+// animation index 0, and leaving a mode resumes the last animation.
+bool inMode = false;
+uint8_t activeMode = 0;
+uint32_t lastModeTickMs = 0;
+
+void startSelectedMode(uint8_t i)
+{
+  activeMode = i;
+  inMode = true;
+  lastModeTickMs = millis();
+  modes[i].begin();
+  ui.setModeRunning(true); // LCD handover + swallow the START touch tail
+}
+
+void stopMode()
+{
+  modes[activeMode].end();
+  inMode = false;
+  ui.setModeRunning(false); // redraws the play view
+}
 
 void setup()
 {
@@ -19,7 +47,10 @@ void setup()
   while (!Serial && millis() - serialWaitStart < 2000)
     ;
 
-  Serial.println("[s3_lcd] booted - Phase 5: touch UI in the animation loop, backlight PWM night mode");
+  Serial.println("[s3_lcd] booted - Phase 6: interactive modes (play view + drawing)");
+
+  // BOOT button (GPIO0) reads as the hardware exit while a mode runs.
+  pinMode(ui_geometry::BOOT_PIN, INPUT);
 
   // Touch reset happens before panel init; no reset line is touched after it.
   touch.preReset();
@@ -33,14 +64,37 @@ void setup()
   renderer.clear(black);
 }
 
+void animationFrame();
+void modeFrame();
+
 void loop()
 {
+  if (inMode)
+    modeFrame();
+  else
+    animationFrame();
+}
+
+// The animation path — byte-identical behavior to Phase 5 (ui.service polling
+// kept the same; the play view lives on this path too, with the strip still
+// running the current animation behind the menu).
+void animationFrame()
+{
   ui.service(); // poll touch / buttons; updates config.animationIndex
+
+  if (ui.playRequest >= 0)
+  {
+    uint8_t i = (uint8_t)ui.playRequest;
+    ui.playRequest = -1;
+    startSelectedMode(i);
+    return;
+  }
 
   renderer.clearDegradation = fade();
   renderer.clear();
 
-  if (is_demo()){
+  if (is_demo())
+  {
     progress_demo_switcher();
   }
 
@@ -129,7 +183,6 @@ void loop()
     break;
   }
 
-
   fps = speed();
   renderer.render();
   // Poll the touch UI while waiting out the frame delay, so taps are not
@@ -152,4 +205,54 @@ void loop()
   // (dims to NIGHT_DUTY instead of full brightness).
   renderer.saveMode = is_late();
   backlight::apply(is_late());
+}
+
+// The interactive-mode path. Framework-owned parts, every frame: fade-clear
+// before tick / render after, the late cap (saveMode + backlight), the exit
+// button overlay, and the hue shift — only when the mode opted in. A mode
+// that redraws its full picture every tick is immune to the fade (drawing's
+// back buffer is); one that doesn't gets fade trails for free.
+void modeFrame()
+{
+  const InteractiveMode &m = modes[activeMode];
+
+  ui.service(); // polls at ~2 ms cadence overall; feeds touchStream
+  if (ui.exitRequest)
+  {
+    ui.exitRequest = false;
+    stopMode();
+    return;
+  }
+
+  uint32_t now = millis();
+  float dt = (now - lastModeTickMs) / 1000.0f;
+  lastModeTickMs = now;
+
+  renderer.clearDegradation = fade();
+  renderer.clear();
+
+  m.tick(touchStream, dt); // drains the touch events accumulated since last tick
+
+  if (m.hueShift)
+  {
+    useHsl = use_hsl(); // globals the palette math reads (same as the animation path)
+    hueShiftSpeed = hue_shift_speed();
+    ShiftHue();
+  }
+
+  ui.drawExitOverlay(); // the mode cannot paint over the exit button
+
+  renderer.render();
+
+  renderer.saveMode = is_late();
+  backlight::apply(is_late());
+
+  // Poll the UI while waiting out the frame at the mode's rate, so taps are
+  // not missed between ticks (same lesson as the animation path).
+  uint32_t frameStart = millis();
+  while (millis() - frameStart < 1000 / m.fps)
+  {
+    ui.service();
+    delay(2);
+  }
 }
