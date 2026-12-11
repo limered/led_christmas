@@ -62,6 +62,19 @@ void setup()
   renderer.init();
 
   renderer.clear(black);
+
+#ifdef ARENA_BENCH
+  // Bench fast boot (env:s3_bench): straight into pong — rendering
+  // iteration without the flick/START/join ceremony. Party firmware
+  // (env:s3_lcd) never compiles this.
+  for (uint8_t i = 0; i < mode_count; i++)
+    if (strcmp(modes[i].name, "pong") == 0)
+    {
+      Serial.println("[bench] auto-start pong");
+      startSelectedMode(i);
+      break;
+    }
+#endif
 }
 
 void animationFrame();
@@ -140,6 +153,7 @@ void animationFrame()
     RainOnMe(&renderer);
     break;
   case 13: // 2D: firework — kept 2026-12-08, span canvas (launches either panel)
+    firework_budget = 255; // the arena banner show borrows a budget; restore
     Firework(&renderer);
     break;
   case 14: // 2D: stacker — kept 2026-12-08, mirrored canvas (portrait port)
