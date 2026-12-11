@@ -11,6 +11,44 @@ static const uint16_t pixelCount = 200;
 static_assert(pixelCount == layout::PIXEL_COUNT,
               "renderer strip length must match the costume layout in layout.h");
 
+struct Vec2 {
+  float x, y;
+
+  Vec2()
+  {
+    x = 0;
+    y = 0;
+  }
+  Vec2(float _x, float _y)
+  {
+    x = _x;
+    y = _y;
+  };
+  void Normalize()
+  {
+    float len = sqrtf(x * x + y * y);
+    x /= len;
+    y /= len;
+  };
+  float Len(){
+    return sqrtf(x * x + y * y);
+  };
+  void Scale(float s)
+  {
+    x *= s;
+    y *= s;
+  };
+
+  Vec2& operator*=(float s) { x *= s; y *= s; return *this; }
+  Vec2& operator+=(Vec2 o) { x += o.x; y += o.y; return *this; }
+  Vec2& operator-=(Vec2 o) { x -= o.x; y -= o.y; return *this; }
+};
+
+Vec2 operator*(Vec2 v, float s) { return v *= s; }
+Vec2 operator*(float s, Vec2 v) { return v *= s; } 
+Vec2 operator+(Vec2 a, Vec2 b) { return a += b; }
+Vec2 operator-(Vec2 a, Vec2 b) { return a -= b; }
+
 struct Coord
 {
   int8_t x;
@@ -36,7 +74,17 @@ struct Coord
     x *= s;
     y *= s;
   };
+
+  Coord& operator*=(double s) { x *= s; y *= s; return *this; }
+  Coord& operator+=(Coord o) { x += o.x; y += o.y; return *this; }
+
 };
+
+Coord operator*(Coord v, double s) { return v *= s; }
+Coord operator*(double s, Coord v) { return v *= s; } 
+
+Coord operator+(Coord a, Coord b) { return a += b; }
+
 
 class Renderer
 {
