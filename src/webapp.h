@@ -18,6 +18,7 @@ static const char WEBAPP_HTML[] PROGMEM = R"HTML(<!DOCTYPE html><html><head><met
 html,body{height:100%;background:#000;color:#fff;overflow:hidden}
 body{display:flex;flex-direction:column}
 #st{padding:10px;text-align:center;font-size:14px;color:#7ab;min-height:38px}
+#score{display:none;text-align:center;font-size:20px;font-weight:bold;padding:6px 0;border-bottom:1px solid #222}
 #stand{padding:8px 16px;font-size:15px;line-height:1.45;overflow:auto;border-top:1px solid #222}
 .row{display:flex;justify-content:space-between;gap:8px}
 #name{display:none;flex-direction:column;gap:12px;padding:24px;flex:1;justify-content:center}
@@ -39,6 +40,7 @@ body{display:flex;flex-direction:column}
 #links a{display:block;background:#0d1117;border:1px solid #345;border-radius:10px;color:#7cf;font-size:15px;padding:12px 10px;text-decoration:none}
 </style></head><body>
 <div id="st">connecting&hellip;</div>
+<div id="score"></div>
 <div id="name"><div class="lbl" id="seatlbl">seat</div>
 <input id="nm" maxlength="5" placeholder="NAME" autocomplete="off" list="dl">
 <datalist id="dl"></datalist>
@@ -53,24 +55,31 @@ body{display:flex;flex-direction:column}
 const seat=location.pathname.includes('front')?'front':location.pathname.includes('back')?'back':'spec';
 const $=i=>document.getElementById(i);
 $('seatlbl').textContent='seat: '+(seat==='spec'?'spectator':seat);
-let ws=null,state='',myName='',armed=false,busyDenied=false;
+let ws=null,state='',myName='',armed=false,busyDenied=false,scoreF=0,scoreB=0;
 let known=[];try{known=JSON.parse(localStorage.getItem('honk_names')||'[]')}catch(e){}
 const seatState={front:'-',back:'-'},armState={front:0,back:0};
 function show(v){for(const id of['name','ready','btns','over'])$(id).style.display=id===v?'flex':'none'}
 function send(s){if(ws&&ws.readyState===1)ws.send(s)}
 function connect(){ws=new WebSocket('ws://'+location.host+'/ws');
- ws.onopen=()=>send('H '+seat);
+ ws.onopen=()=>{send('H '+seat);
+  // #NAME in the URL auto-joins (bench/bookmark shortcut; guests use the
+  // name view as before)
+  const h=(location.hash||'').slice(1).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+  if(h&&seat!=='spec')doJoin(h);};
  ws.onmessage=e=>handle(e.data);
  ws.onclose=()=>{$('st').textContent='reconnecting…';setTimeout(connect,1000)}}
 function handle(line){const p=line.trim().split(/\s+/);
  if(p[0]==='S')setState(p[1],p.slice(2).join(' '));
  else if(p[0]==='D')renderD(line.slice(2));
+ else if(p[0]==='SC'){scoreF=+p[1];scoreB=+p[2];renderScore();}
  else if(p[0]==='N'){seatState[p[1]]=p[2];renderSeats()}
  else if(p[0]==='A'){armState[p[1]]=+p[2];renderSeats()}
  else if(p[0]==='E'){$('st').textContent=p.slice(1).join(' ');
-  if(line.indexOf('seat busy')>=0)busyDenied=true;}}
+  if(line.indexOf('seat taken')>=0)busyDenied=true;}}
 function setState(s,extra){state=s;
  $('st').textContent=s==='BANNER'?(extra+' wins!'):s==='VOID'?(extra+' left — void'):s;
+ $('score').style.display=(s==='GAME'||s==='BANNER')?'block':'none';
+ if(s==='GAME'||s==='BANNER')renderScore();
  if(s==='LOBBY'){
   const claimed=seat!=='spec'&&seatState[seat]!=='-'&&myName;
   $('winner').textContent=claimed?'waiting for the other player…':'';
@@ -90,17 +99,25 @@ function renderD(t){const sp=t.indexOf(' ');
  const names=entries.map(x=>x.slice(0,x.indexOf(':')));
  const all=[...new Set([...known,...names])];
  $('dl').innerHTML=all.map(n=>'<option value="'+n+'">').join('');}
+function renderScore(){
+ $('score').textContent=(seatState.front||'front')+'  '+scoreF+' : '+scoreB+'  '+(seatState.back||'back');}
 function renderSeats(){
  // Self-heal only after an explicit seat-busy rejection: the greeting's
  // "N <seat> -" means "not claimed yet", NOT "denied" — re-H on it looped.
  if(seat!=='spec'&&busyDenied&&seatState[seat]==='-'&&state==='LOBBY'){busyDenied=false;send('H '+seat);}
+ // An open seat always offers the join view — even mid-game (bench: take
+ // over a device-held seat live). Unclaimed buttons are dropped by the
+ // referee, so joining is not optional for input.
+ if(seat!=='spec'&&seatState[seat]==='-'&&(state==='GAME'||state==='READY')){
+  $('st').textContent='seat open - join to take over';show('name');return;}
  if(state!=='READY')return;
  $('armst').innerHTML='front '+seatState.front+(armState.front?' ●':' ○')
   +'<br>back '+seatState.back+(armState.back?' ●':' ○');}
+function doJoin(v){ if(!known.includes(v)){known.push(v);try{localStorage.setItem('honk_names',JSON.stringify(known))}catch(e){}}
+ myName=v;send('J '+seat+' '+v);}
 function join(){const v=$('nm').value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
  if(!v){$('st').textContent='1–5 letters/digits';return}
- if(!known.includes(v)){known.push(v);try{localStorage.setItem('honk_names',JSON.stringify(known))}catch(e){}}
- myName=v;send('J '+v);}
+ doJoin(v);}
 function arm(){if(armed)return;armed=true;send('B A 1');
  $('arm').classList.add('armed');$('arm').textContent='waiting…';}
 for(const[id,code]of[['L','L'],['P','A'],['R','R']]){const el=$(id);
@@ -122,5 +139,10 @@ async function keepAwake(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
 setInterval(()=>{if(document.visibilityState==='visible')keepAwake()},10000);
+// Keepalive (K every 2 s): the referee frees a seat claim that goes silent
+// >6 s — a page frozen into the back-forward cache holds live TCP, so
+// liveness is this heartbeat, not the socket. Frozen pages stop timers,
+// which is exactly the signal.
+setInterval(()=>send('K'),2000);
 keepAwake();connect();
 </script></body></html>)HTML";
