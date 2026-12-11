@@ -181,12 +181,12 @@ void animate(float dt) {
 
   if (ball.pos.y < 0) {
     spawn_ball();
-    score.front += 1;
+    score.back += 1;
     arena::publishScore(score.front, score.back); // phones show the score
   }
   if (ball.pos.y > layout::PANEL_H - 1) {
     spawn_ball();
-    score.back += 1;
+    score.front += 1;
     arena::publishScore(score.front, score.back); // phones show the score
   }
 
