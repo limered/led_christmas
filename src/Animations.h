@@ -214,7 +214,19 @@ uint8_t mode = 0;
 uint8_t trail_duration = 5;
 float fire_animation_delta;
 
+// Launch budget: 255 = unlimited (the animation path never touches it). The
+// arena's winner-banner show sets a small count and re-arms each scheduled
+// launch — after the budget runs out the state machine idles (mode 2)
+// instead of auto-relaunching.
+uint8_t firework_budget = 255;
+
 void GoToMode0() {
+  if (firework_budget == 0) {
+    mode = 2; // show over — idle until the next scheduled launch
+    return;
+  }
+  if (firework_budget != 255)
+    firework_budget--;
   mode = 0;
   firework_coord.x = random(layout::SPAN_W); // launch column: either panel
   firework_coord.y = 0;
@@ -241,6 +253,8 @@ void GoToMode1() {
 }
 
 void Firework(Renderer *renderer) {
+  if (mode == 2)
+    return; // idle — between/before banner-show launches
   if (mode == 0) {
     // rise from the launch column: y marches up, explode at trail_duration
     int newY = (firework_coord.y + 1) > 9 ? 0 : firework_coord.y + 1;
