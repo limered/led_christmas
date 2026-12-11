@@ -103,6 +103,12 @@ hands in a hectic room.
 _Avoid_: auto-start, countdown (the short serve delay inside the game is
 not the gate)
 
+**Powerhit**:
+The action button pressed within a timing window around paddle contact —
+the return leaves harder. Timing is judged against referee receipt time,
+so connection latency lands inside the window.
+_Avoid_: smash, boost, special
+
 **Event**:
 One gathering's play session — deliberately NOT modeled: the device keeps a
 single standings table with no lifecycle. If a second event ever needs

@@ -141,6 +141,21 @@ event), so WebSocket latency lands inside the window. Ball past your bottom
 paddle = opponent's point; **first to 5** wins (all tuning is pong's, on the
 bench).
 
+**As built (2026-12-11, bench-verified with a tester):** the paddle is ONE
+visible pixel — fairness comes from a **hit radius of 1.5** (the ball
+bounces off the paddle's neighborhood, not pixel-perfect). **Powerhit** is
+a plain timer: activate shortly before contact or at contact. And the
+**ball speeds up the longer the game runs** (rally escalation — new against
+the sketch above).
+
+**Score on phones + banner show (2026-12-11):** the game publishes its
+match score via the new seam call `arena.publishScore(front, back)` — the
+referee relays it as `SC <front> <back>` and the webapp shows a score bar
+(names + numbers) during GAME and BANNER. The winner banner also plays the
+game's own **Firework animation on the strip**: 3 launches at random
+columns spread over the note (launch-budget gate in Animations.h; the
+animation path itself is unchanged — budget 255 = as before).
+
 ### Ordering flip: why the controller comes first
 
 The doc previously deferred the phone controller "until real games exist" —
@@ -176,6 +191,8 @@ struct ArenaGame {
 //                       ms = referee receipt time (powerhit timing reads this)}
 //   arena.win(seat)     call once when the win threshold is crossed — the
 //                       arena takes over: banner, +1, back to READY/lobby
+//   arena.publishScore(front, back)  publish the match score — phones
+//                       render it during the match (`SC <front> <back>`)
 ```
 
 * The mode row still goes into `modes[]` (per-game modes — no inner selection
@@ -223,8 +240,15 @@ party-fair). **Draws do not exist.**
 * **Seats by URL:** `honk.local/front` and `honk.local/back` — the URLs say
   where to stand. Third+ phones get a read-only lobby/standings view.
 * **Fixed three-button protocol** (standing rule, keeps games small): phones
-  send `{seat, button, press|release}`. No generic button vocabulary. Hold
-  to-repeat is the game's own dt-based business — the protocol stays dumb.
+  send `{seat, button, press|release}`; joining is `J <seat> <name>`. No
+  generic button vocabulary. Hold to-repeat is the game's own dt-based
+  business — the protocol stays dumb.
+* **Seat liveness** (bench lesson, 2026-12-10): a page frozen into the
+  back-forward cache keeps its TCP alive — no disconnect event ever fires,
+  so socket state cannot decide seat ownership. Seats are held by
+  **claims**; every client sends a keepalive (`K`) every 2 s, and a claim
+  silent >6 s is treated as the player leaving — void mid-game, seat freed
+  otherwise (bench-tunable `CLAIM_TIMEOUT_MS` in arena.h).
 * **Webapp UI** (English): name entry (≤5 chars alphanumeric; dropdown =
   phone localStorage ∪ the device-served standings names — a returning
   player finds themselves on any phone), READY view, button row
@@ -253,6 +277,18 @@ party-fair). **Draws do not exist.**
   for webapp hosting / image assets, out of the standings path.
 * Write volume trivial: tens of small writes per party vs decades of NVS
   wear headroom.
+
+### Bench fast boot (`env:s3_bench`)
+
+Iteration accelerator (added 2026-12-10): `pio run -e s3_bench -t upload`
+builds the same firmware with `-DARENA_BENCH` — the device **boots straight
+into pong** with **device-held seats** (named FRONT/BACK, unclaimed, so any
+phone takes a seat over by joining) and skips the lobby and READY arming
+entirely: flash → game running, **no phones needed for rendering checks**.
+Banner wins are shown but do not touch the standings (no FRONT/BACK
+pollution). A win/void note lands back in the game at once instead of the
+lobby. Party firmware stays `env:s3_lcd` — the bench paths don't compile
+there. Phone shortcut: `/front#MAX` auto-joins (bookmark it).
 
 ### Still true from the old deferred list
 
@@ -301,9 +337,11 @@ party-fair). **Draws do not exist.**
       through READY
 * [ ] ControllerStream: press/release events reach the game with the right
       seat and referee-receipt `ms`
-* [ ] pong (user's items): paddles answer left/right; powerhit window feels
-      right; first-to-5 ends the game; P2's panel shows the 180° view; wings
-      run the game's animations
+* [x] pong (2026-12-11): paddles answer left/right; powerhit timer; P2's
+      panel shows the 180° view; wings run the game's animations — played
+      with a tester. Full-match first-to-5 scoring through `arena::win` not
+      yet re-verified with the real game (that path was verified via the
+      scaffold's auto-win)
 * [ ] `arena.win(seat)` → banner → +1 in the standings → READY/lobby per
       seat occupancy
 * [ ] Standings survive a power pull (NVS); top-5 shows on LCD lobby + webapp
